@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
+import LabGame from '../../LabGame';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 
@@ -286,12 +287,14 @@ export default function MemberDetail() {
 
           {/* プロフィール */}
           <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 text-center">
-            <div className="w-16 h-16 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center font-bold text-2xl mx-auto mb-3">
+            <div className="w-16 h-16 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center font-bold text-2xl mx-auto mb-3">
               {member.name[0]}
             </div>
             <h1 className="text-xl font-extrabold text-slate-800">{member.name}</h1>
             <p className="text-slate-400 text-xs font-bold uppercase mt-1 tracking-wider">{member.grade}</p>
           </div>
+
+          <LabGame key={member.id} player={String(member.id)} />
 
           {/* 集計結果カード */}
           <div className="grid grid-cols-2 gap-4">
@@ -305,9 +308,9 @@ export default function MemberDetail() {
             <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
               <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">本日の在室時間</span>
               <div className="flex items-baseline gap-1 mt-1">
-                <span className="text-3xl font-black text-blue-600">{todayHours}</span>
+                <span className="text-3xl font-black text-emerald-700">{todayHours}</span>
                 <span className="text-slate-400 text-xs font-bold mr-1">時間</span>
-                <span className="text-3xl font-black text-blue-600">{todayMins}</span>
+                <span className="text-3xl font-black text-emerald-700">{todayMins}</span>
                 <span className="text-slate-400 text-xs font-bold">分</span>
               </div>
             </div>
@@ -334,7 +337,7 @@ export default function MemberDetail() {
                 {weekOffset > 0 && (
                   <button
                     onClick={() => setWeekOffset(0)}
-                    className="px-2 py-1 text-[10px] font-bold text-blue-600 hover:bg-white rounded-lg transition-colors"
+                    className="px-2 py-1 text-[10px] font-bold text-emerald-700 hover:bg-white rounded-lg transition-colors"
                   >
                     今週
                   </button>
@@ -351,7 +354,7 @@ export default function MemberDetail() {
 
             <div className="flex justify-between items-baseline border-t border-slate-50 pt-2">
               <span className="text-[10px] font-bold text-slate-400 uppercase">週の合計滞在時間</span>
-              <span className="text-sm font-black text-blue-600">{weekHours}時間 {weekMins}分</span>
+              <span className="text-sm font-black text-emerald-700">{weekHours}時間 {weekMins}分</span>
             </div>
 
             {/* 棒グラフ本体（既存コード） */}
@@ -376,13 +379,13 @@ export default function MemberDetail() {
                         style={{ height: `${heightPercent}%` }}
                         className={`w-full transition-all duration-500 rounded-t-lg ${
                           isToday 
-                            ? 'bg-blue-600' 
-                            : day.ms > 0 ? 'bg-blue-400/80 hover:bg-blue-500' : 'bg-slate-200'
+                            ? 'bg-emerald-700'
+                            : day.ms > 0 ? 'bg-emerald-400/80 hover:bg-emerald-500' : 'bg-slate-200'
                         }`}
                       />
                     </div>
 
-                    <span className={`text-[10px] font-bold ${isToday ? 'text-blue-600 font-black' : 'text-slate-400'}`}>
+                    <span className={`text-[10px] font-bold ${isToday ? 'text-emerald-700 font-black' : 'text-slate-400'}`}>
                       {day.label}
                     </span>
                   </div>
@@ -401,7 +404,7 @@ export default function MemberDetail() {
                 logs.slice(-5).reverse().map((log) => (
                   <div key={log.id} className="flex justify-between items-center text-xs border-b border-slate-50 pb-2 last:border-0 last:pb-0">
                     <div className="flex items-center gap-3">
-                      <span className={`font-bold px-2 py-0.5 rounded-full ${log.action_type === 'ENTER' ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}`}>
+                      <span className={`font-bold px-2 py-0.5 rounded-full ${log.action_type === 'ENTER' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-600'}`}>
                         {log.action_type === 'ENTER' ? '入室' : '退室'}
                       </span>
                       <span className="text-slate-500 font-medium">
@@ -427,7 +430,7 @@ export default function MemberDetail() {
                         setEditAction('update');
                         setIsEditModalOpen(true);
                       }}
-                      className="text-[10px] font-bold text-slate-400 hover:text-blue-600 transition-colors px-2 py-1 bg-slate-50 hover:bg-blue-50 rounded-md"
+                      className="text-[10px] font-bold text-slate-400 hover:text-emerald-700 transition-colors px-2 py-1 bg-slate-50 hover:bg-emerald-50 rounded-md"
                     >
                       修正
                     </button>
@@ -453,7 +456,7 @@ export default function MemberDetail() {
                     value={currentPinInput}
                     onChange={(e) => setCurrentPinInput(e.target.value)}
                     placeholder="4桁の数字"
-                    className="w-full text-sm px-4 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-700 font-mono tracking-widest text-center"
+                    className="w-full text-sm px-4 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 text-slate-700 font-mono tracking-widest text-center"
                   />
                 </div>
                 <div className="flex-1">
@@ -465,7 +468,7 @@ export default function MemberDetail() {
                     value={newPin}
                     onChange={(e) => setNewPin(e.target.value)}
                     placeholder="4桁の数字"
-                    className="w-full text-sm px-4 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-700 font-mono tracking-widest text-center"
+                    className="w-full text-sm px-4 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 text-slate-700 font-mono tracking-widest text-center"
                   />
                 </div>
               </div>
@@ -479,7 +482,7 @@ export default function MemberDetail() {
               </button>
             </form>
             {pinUpdateMessage && (
-              <p className={`text-xs font-bold mt-2 text-center ${pinUpdateMessage.startsWith('✅') ? 'text-emerald-600' : 'text-rose-500'}`}>
+              <p className={`text-xs font-bold mt-2 text-center ${pinUpdateMessage.startsWith('✅') ? 'text-emerald-700' : 'text-rose-500'}`}>
                 {pinUpdateMessage}
               </p>
             )}
@@ -498,7 +501,7 @@ export default function MemberDetail() {
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       onClick={() => setEditAction('update')}
-                      className={`py-2 text-sm font-bold rounded-xl border ${editAction === 'update' ? 'bg-blue-50 border-blue-200 text-blue-600' : 'border-slate-200 text-slate-500'}`}
+                      className={`py-2 text-sm font-bold rounded-xl border ${editAction === 'update' ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'border-slate-200 text-slate-500'}`}
                     >
                       時間を修正する
                     </button>
@@ -520,7 +523,7 @@ export default function MemberDetail() {
                         type="date"
                         value={newLogDate}
                         onChange={(e) => setNewLogDate(e.target.value)}
-                        className="w-full px-3 py-2 border border-slate-200 rounded-xl font-bold text-slate-700 focus:outline-none focus:border-blue-500"
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl font-bold text-slate-700 focus:outline-none focus:border-emerald-500"
                       />
                     </div>
 
@@ -532,7 +535,7 @@ export default function MemberDetail() {
                           type="time"
                           value={newLogTime}
                           onChange={(e) => setNewLogTime(e.target.value)}
-                          className="w-full px-3 py-2 border border-slate-200 rounded-xl font-bold text-slate-700 focus:outline-none focus:border-blue-500"
+                          className="w-full px-3 py-2 border border-slate-200 rounded-xl font-bold text-slate-700 focus:outline-none focus:border-emerald-500"
                         />
                       </div>
                       <div>
@@ -540,7 +543,7 @@ export default function MemberDetail() {
                         <select
                           value={newLogStatus}
                           onChange={(e) => setNewLogStatus(e.target.value as '入室中' | '退室中')}
-                          className="w-full px-3 py-2 border border-slate-200 rounded-xl font-bold text-slate-700 focus:outline-none focus:border-blue-500"
+                          className="w-full px-3 py-2 border border-slate-200 rounded-xl font-bold text-slate-700 focus:outline-none focus:border-emerald-500"
                         >
                           <option value="入室中">入室中</option>
                           <option value="退室中">退室中</option>
@@ -558,7 +561,7 @@ export default function MemberDetail() {
                     placeholder="••••"
                     value={inputPin}
                     onChange={(e) => setInputPin(e.target.value)}
-                    className="w-full px-4 py-2 text-center text-lg tracking-widest border border-slate-200 rounded-xl font-black focus:outline-none focus:border-blue-500"
+                    className="w-full px-4 py-2 text-center text-lg tracking-widest border border-slate-200 rounded-xl font-black focus:outline-none focus:border-emerald-500"
                   />
                 </div>
               </div>
@@ -572,7 +575,7 @@ export default function MemberDetail() {
                 </button>
                 <button
                   onClick={handleSelfCorrection}
-                  className={`flex-1 py-3 text-sm font-bold text-white rounded-xl transition-colors ${editAction === 'delete' ? 'bg-red-500 hover:bg-red-600' : 'bg-blue-500 hover:bg-blue-600'}`}
+                  className={`flex-1 py-3 text-sm font-bold text-white rounded-xl transition-colors ${editAction === 'delete' ? 'bg-red-500 hover:bg-red-600' : 'bg-emerald-500 hover:bg-emerald-700'}`}
                 >
                   {editAction === 'delete' ? '削除を実行' : '修正を保存'}
                 </button>

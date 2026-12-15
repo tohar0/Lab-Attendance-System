@@ -1,4 +1,5 @@
 'use client';
+import { Pixel } from './Pixel';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
@@ -12,6 +13,7 @@ interface Member {
   pin: string
 }
 export default function Home() {
+  const [badges,setBadges] = useState<Record<string,{avatar:number|null;title:string|null}>>({});
   const [members, setMembers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(true);
   // サイト全体へのアクセスロック用の状態
@@ -42,6 +44,9 @@ export default function Home() {
       console.error('データ取得エラーの詳細:', error.message || error);
     } else if (data) {
       setMembers(data);
+      supabase.from('lab_players').select('member_id,avatar,title').then(({data:rows})=>{
+        if (rows) setBadges(Object.fromEntries(rows.map(row=>[row.member_id,row])));
+      });
     }
     setLoading(false);
   }
@@ -150,7 +155,7 @@ async function toggleStatus(id: string, currentStatus: string) {
     return (
       <main className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
         <div className="bg-slate-900 p-8 rounded-2xl shadow-2xl border border-slate-800 max-w-sm w-full">
-          <div className="w-12 h-12 bg-blue-500/10 text-blue-400 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">
+          <div className="w-12 h-12 bg-emerald-500/10 text-emerald-400 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">
             🔒
           </div>
           <h2 className="text-xl font-extrabold text-white text-center mb-2">LabAttendanceSystem</h2>
@@ -165,12 +170,12 @@ async function toggleStatus(id: string, currentStatus: string) {
                 value={sitePinInput}
                 onChange={(e) => setSitePinInput(e.target.value)}
                 placeholder="4桁の数字"
-                className="w-full text-center text-2xl tracking-widest px-4 py-3 bg-slate-800 border border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-white placeholder-slate-500"
+                className="w-full text-center text-2xl tracking-widest px-4 py-3 bg-slate-800 border border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 text-white placeholder-slate-500"
                 autoFocus
               />
               {sitePinError && <p className="text-rose-400 text-xs font-bold text-center mt-2">{sitePinError}</p>}
             </div>
-            <button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 text-white font-black py-3 rounded-xl transition-colors shadow-lg text-sm">
+            <button type="submit" className="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-black py-3 rounded-xl transition-colors shadow-lg text-sm">
               ロック解除
             </button>
           </form>
@@ -185,7 +190,7 @@ async function toggleStatus(id: string, currentStatus: string) {
         
         {/* ヘッダー & 管理者リンク、バージョン情報 */}
         <div className="flex justify-between items-center mb-2">
-          <h1 className="text-3xl font-extrabold text-blue-700 tracking-tight">Lab Attendance System</h1>
+          <h1 className="text-3xl font-extrabold text-emerald-800 tracking-tight">Lab Attendance System</h1>
           <p className="text-xl text-slate-400">ver.{process.env.NEXT_PUBLIC_APP_VERSION}</p>
         </div>
 
@@ -212,7 +217,7 @@ async function toggleStatus(id: string, currentStatus: string) {
           <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
             <span className="text-lg font-bold text-slate-400 uppercase tracking-wider">現在の在室</span>
             <div className="flex items-baseline gap-1 mt-1">
-              <span className="text-4xl font-black text-blue-600">{presentCount}</span>
+              <span className="text-4xl font-black text-emerald-700">{presentCount}</span>
               <span className="text-slate-400 font-semibold">/ {members.length} 人</span>
             </div>
           </div>
@@ -242,7 +247,7 @@ async function toggleStatus(id: string, currentStatus: string) {
                     <h2 className="text-sm font-black text-slate-600 uppercase tracking-wider">{grade}</h2>
                     {/* 学年ごとの「在室数 / 総人数」のカウント表示に変更 */}
                     <span className="text-xs font-bold text-slate-400">
-                      在室 <span className="text-blue-600 font-black">{gradeMembers.filter(m => m.status === '入室中').length}</span> / {gradeMembers.length} 人
+                      在室 <span className="text-emerald-700 font-black">{gradeMembers.filter(m => m.status === '入室中').length}</span> / {gradeMembers.length} 人
                     </span>
                   </div>
                   {/* メンバごとの入退室ステータス */}
@@ -253,14 +258,15 @@ async function toggleStatus(id: string, currentStatus: string) {
                       return (
                         <div key={member.id} className="flex items-center justify-between p-5 hover:bg-slate-50/50 transition-colors">
                           <div className="flex items-center gap-4">
-                            <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg ${isPresent ? 'bg-emerald-100 text-emerald-600' : 'bg-slate-100 text-slate-400'}`}>
-                              {member.name[0]}
+                            <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg ${isPresent ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-400'}`}>
+                              {badges[member.id]?.avatar ? <Pixel id={Number(badges[member.id].avatar)}/> : member.name[0]}
                             </div>
                             <div>
-                              <Link href={`/member/${member.id}`} className="font-bold text-slate-700 block text-lg hover:text-blue-600 hover:underline transition-colors cursor-pointer">
+                              {badges[member.id]?.title && <p className="text-xs font-bold text-emerald-700">{badges[member.id].title}</p>}
+                              <Link href={`/member/${member.id}`} className="font-bold text-slate-700 block text-lg hover:text-emerald-700 hover:underline transition-colors cursor-pointer">
                                 {member.name}
                               </Link>
-                              <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${isPresent ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-50 text-slate-400'}`}>
+                              <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${isPresent ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-50 text-slate-400'}`}>
                                 {isPresent ? '入室中' : '退室中'}
                               </span>
                             </div>
@@ -276,7 +282,7 @@ async function toggleStatus(id: string, currentStatus: string) {
                             className={`px-6 py-2.5 rounded-xl font-black text-sm transition-all active:scale-95 shadow-sm ${
                               isPresent 
                                 ? 'bg-slate-100 hover:bg-slate-200 text-slate-600' 
-                                : 'bg-blue-600 hover:bg-blue-700 text-white'
+                                : 'bg-emerald-700 hover:bg-emerald-800 text-white'
                             }`}
                           >
                             {isPresent ? '退室する' : '入室する'}
@@ -320,7 +326,7 @@ async function toggleStatus(id: string, currentStatus: string) {
                     value={memberPinInput}
                     onChange={(e) => setMemberPinInput(e.target.value)}
                     placeholder="4桁の数字"
-                    className="w-full text-center text-2xl tracking-widest px-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-700"
+                    className="w-full text-center text-2xl tracking-widest px-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 text-slate-700"
                     autoFocus
                   />
                   {memberPinError && (
@@ -337,7 +343,7 @@ async function toggleStatus(id: string, currentStatus: string) {
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-black py-3 rounded-xl transition-colors shadow-sm text-sm"
+                    className="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white font-black py-3 rounded-xl transition-colors shadow-sm text-sm"
                   >
                     確定する
                   </button>

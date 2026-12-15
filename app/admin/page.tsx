@@ -112,7 +112,7 @@ export default function AdminPage() {
               value={adminPin}
               onChange={(e) => setAdminPin(e.target.value)}
               placeholder="4桁の数字"
-              className="w-full text-center text-2xl font-mono tracking-widest px-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full text-center text-2xl font-mono tracking-widest px-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"
               autoFocus
             />
             {loginError && <p className="text-rose-500 text-xs font-bold text-center">{loginError}</p>}
@@ -164,7 +164,7 @@ export default function AdminPage() {
                     <tr key={log.id} className="hover:bg-slate-50/50 transition-colors">
                       <td className="p-4 font-bold text-slate-800">{log.members?.name || '不明なユーザー'}</td>
                       <td className="p-4">
-                        <span className={`font-bold px-2.5 py-0.5 rounded-full ${log.action_type === 'ENTER' ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}`}>
+                        <span className={`font-bold px-2.5 py-0.5 rounded-full ${log.action_type === 'ENTER' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-600'}`}>
                           {log.action_type === 'ENTER' ? '入室' : '退室'}
                         </span>
                       </td>
@@ -180,7 +180,7 @@ export default function AdminPage() {
                             d.setHours(d.getHours() + 9); // 日本時間に簡易補正してフォームへ
                             setEditTimestamp(d.toISOString().slice(0, 16));
                           }}
-                          className="bg-blue-50 hover:bg-blue-100 text-blue-600 font-bold px-3 py-1.5 rounded-lg transition-colors"
+                          className="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold px-3 py-1.5 rounded-lg transition-colors"
                         >
                           修正
                         </button>
@@ -213,7 +213,7 @@ export default function AdminPage() {
                     type="datetime-local"
                     value={editTimestamp}
                     onChange={(e) => setEditTimestamp(e.target.value)}
-                    className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-medium text-slate-700"
+                    className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm font-medium text-slate-700"
                     required
                   />
                 </div>
@@ -221,7 +221,7 @@ export default function AdminPage() {
                   <button type="button" onClick={() => setEditLog(null)} className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-600 py-3 rounded-xl transition-colors">
                     キャンセル
                   </button>
-                  <button type="submit" className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl transition-colors shadow-sm">
+                  <button type="submit" className="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white py-3 rounded-xl transition-colors shadow-sm">
                     変更を保存
                   </button>
                 </div>

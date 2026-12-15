@@ -1,0 +1,37 @@
+.scene {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  background: #071329;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.star { opacity: 0; filter: drop-shadow(0 0 7px #76ccff); }
+.trace { filter: drop-shadow(0 0 5px #00ffc8); }
+.steam { opacity: 0; }
+.led, .signal { opacity: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .star { animation: twinkle 5s infinite; }
+  .trace { animation: scrollTrace 2.8s steps(58) infinite; }
+  .steam { animation: rise 4.2s linear infinite; }
+  .led { animation: dim 3.6s infinite; }
+  .signal { animation: blink 2.7s steps(1) infinite; }
+}
+@keyframes twinkle {
+  0%, 62%, 100% { opacity: 0; transform: scale(.3); }
+  80% { opacity: .95; transform: scale(1); }
+}
+@keyframes scrollTrace { to { transform: translateX(-174px); } }
+@keyframes rise {
+  0% { opacity: 0; transform: translate(0, 0); }
+  25% { opacity: .48; transform: translate(-7px, -23px); }
+  62% { opacity: .25; transform: translate(11px, -65px); }
+  100% { opacity: 0; transform: translate(-6px, -107px); }
+}
+@keyframes dim {
+  0%, 65%, 100% { opacity: .12; }
+  80% { opacity: .85; }
+}
+@keyframes blink { 65% { opacity: .9; } 79% { opacity: 0; } }
