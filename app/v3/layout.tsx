@@ -1,3 +1,5 @@
+import UpdateNotice from './UpdateNotice';
+import {release} from './release';
 import type { Metadata, Viewport } from 'next';
 import { InstallProvider } from './Install';
 
@@ -11,5 +13,5 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: '#003b32' };
 
 export default function Layout({children}:{children:React.ReactNode}) {
-  return <InstallProvider>{children}</InstallProvider>;
+  return <InstallProvider><UpdateNotice current={release.build}/>{children}</InstallProvider>;
 }

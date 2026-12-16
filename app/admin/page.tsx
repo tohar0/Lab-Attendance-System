@@ -121,7 +121,7 @@ export default function AdminPage() {
             </button>
           </form>
           <div className="text-center mt-4">
-            <Link href="/" className="text-xs font-bold text-slate-400 hover:text-slate-600 underline">トップへ戻る</Link>
+            <Link href="/legacy" className="text-xs font-bold text-slate-400 hover:text-slate-600 underline">トップへ戻る</Link>
           </div>
         </div>
       </main>
@@ -137,7 +137,7 @@ export default function AdminPage() {
             <h1 className="text-xl font-black text-slate-800">🛠️ 打刻データ管理センター</h1>
             <p className="text-slate-400 text-xs font-bold mt-0.5">誤打刻の編集・削除が行えます（最新順）</p>
           </div>
-          <Link href="/" className="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-600 px-4 py-2 rounded-xl transition-colors">
+          <Link href="/legacy" className="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-600 px-4 py-2 rounded-xl transition-colors">
             トップ画面へ戻る
           </Link>
         </div>

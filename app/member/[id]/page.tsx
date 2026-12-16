@@ -280,7 +280,7 @@ export default function MemberDetail() {
   return (
       <main className="min-h-screen bg-slate-50 p-4 md:p-8">
         <div className="max-w-md mx-auto space-y-6">
-          <Link href="/" className="text-xs font-bold text-slate-400 hover:text-slate-600 transition-colors flex items-center gap-1 w-fit">
+          <Link href="/legacy" className="text-xs font-bold text-slate-400 hover:text-slate-600 transition-colors flex items-center gap-1 w-fit">
             ← 全体リストに戻る
           </Link>
 
