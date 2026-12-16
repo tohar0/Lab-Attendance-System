@@ -1,3 +1,4 @@
+import {AdminGachaDemo} from '../GamePanel';
 import {accessError} from './permissions';
 import {useEffect,useState} from 'react';
 import type {SupabaseClient} from '@supabase/supabase-js';
@@ -114,6 +115,7 @@ export default function AdminMonth({client,now,back,refresh}:{refresh:()=>void;c
     {notice&&<p role="status">{notice}</p>}
     {report&&(members[0]?.id?<button className={css.bulk} onClick={()=>change('bulk')}>◆ 研究石の一括配布</button>:<p>メンバー管理には 012_management.sql の適用が必要です。</p>)}
     {report&&members[0]?.id&&<GrantHistory client={client} members={members}/>}
+    {report&&<AdminGachaDemo/>}
     <div className={css.month}>
       <button aria-label="前月" disabled={month==='2000-01'} onClick={()=>shift(-1)}>‹</button>
       <strong>{month.slice(0,4)}年 {Number(month.slice(5))}月</strong>

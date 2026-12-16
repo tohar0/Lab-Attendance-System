@@ -49,12 +49,7 @@ function RewardSummary({ rewards: r, tickets = 0 }: Pick<Game, 'rewards'|'ticket
   </div>;
 }
 
-export default function GamePanel({ player,client,onUpdate }: {
-  player?:string; client:SupabaseClient; onUpdate?:(game:Game)=>void
-}) {
-  const legacy = player !== undefined;
-  const [show,setShow] = useState<{ ids:number[]; demo:boolean }>();
-  const finish = useCallback(()=>setShow(undefined),[]);
+function useBootAudio(onError:(message:string)=>void) {
   const [audio,setAudio] = useState<AudioContext|null>(null);
   useEffect(()=>()=>{ void audio?.close(); },[audio]);
   async function toggleAudio() {
@@ -63,14 +58,50 @@ export default function GamePanel({ player,client,onUpdate }: {
       const context = new AudioContext();
       await context.resume();
       setAudio(context);
-    } catch { setMessage('この端末では効果音を再生できません。'); }
+    } catch { onError('この端末では効果音を再生できません。'); }
   }
+  return {audio,toggleAudio};
+}
+
+export function AdminGachaDemo(){
+  const [ids,setIds]=useState<number[]>();
+  const finish=useCallback(()=>setIds(undefined),[]);
+  const [message,setMessage]=useState('');
+  const {audio,toggleAudio}=useBootAudio(setMessage);
+  const demoControls = (
+        <div className="flex justify-between items-center text-xs">
+          <details className="flex-1">
+            <summary className="cursor-pointer py-2">演出を試す（石の消費なし）</summary>
+            <div className="flex flex-wrap gap-1">
+              {Object.entries(samples).map(([label,ids])=>
+                <button type="button" key={label} className="rounded border px-2 py-2"
+                  onClick={()=>setIds(ids)}>{label}</button>)}
+            </div>
+          </details>
+          <button type="button" className="p-2" aria-pressed={!!audio} onClick={toggleAudio}>
+            効果音 {audio?'ON':'OFF'}
+          </button>
+        </div>
+  );
+  return <section className="rounded-xl bg-white p-3 text-slate-700">
+    {ids ? <LabBoot ids={ids} demo audio={audio} owned={{}} finish={finish}/> : demoControls}
+    {message && <p role="status">{message}</p>}
+  </section>;
+}
+
+export default function GamePanel({ player,client,onUpdate }: {
+  player?:string; client:SupabaseClient; onUpdate?:(game:Game)=>void
+}) {
+  const legacy = player !== undefined;
+  const [show,setShow] = useState<number[]>();
+  const finish = useCallback(()=>setShow(undefined),[]);
   const [loadError,setLoadError] = useState('');
   const [game, setGame] = useState<Game>();
   const [tab, setTab] = useState<typeof tabs[number]|undefined>(legacy?undefined:'ガチャ');
   const [pin, setPin] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const {audio,toggleAudio}=useBootAudio(setMessage);
   const [avatar,setAvatar] = useState<number|null>(null);
   const [title,setTitle] = useState<string|null>(null);
 
@@ -90,32 +121,10 @@ export default function GamePanel({ player,client,onUpdate }: {
     });
     return () => { active = false; };
   },[player,client,legacy]);
-  const demoControls = (
-        <div className="flex justify-between items-center text-xs">
-          <details className="flex-1">
-            <summary className="cursor-pointer py-2">演出を試す（石の消費なし）</summary>
-            <div className="flex flex-wrap gap-1">
-              {Object.entries(samples).map(([label,ids])=>
-                <button type="button" key={label} className="rounded border px-2 py-2" disabled={busy}
-                  onClick={()=>setShow({ids,demo:true})}>{label}</button>)}
-            </div>
-          </details>
-          <button type="button" className="p-2" aria-pressed={!!audio} disabled={busy} onClick={toggleAudio}>
-            効果音 {audio?'ON':'OFF'}
-          </button>
-        </div>
-  );
   if (!game) {
     if (!loadError) return <p role="status" className="text-sm">コレクションを読み込み中…</p>;
     return <section className="rounded-2xl bg-white p-4 space-y-3 text-sm text-slate-700">
-      <h2 className="font-bold">ガチャ演出デモ</h2>
-      <p role="status">{loadError}</p>
-      {show ? <LabBoot ids={show.ids} demo audio={audio} owned={{}} finish={finish}/> : <>
-        {demoControls}
-        <LabStandby/>
-        <p className="text-xs">デモでは研究石の消費やキャラクターの獲得はありません。</p>
-        {message && <p role="status">{message}</p>}
-      </>}
+      <p role="alert">{loadError}</p>
     </section>;
   }
   const unlocked = game.awards.filter(a=>a.unlocked);
@@ -140,7 +149,7 @@ export default function GamePanel({ player,client,onUpdate }: {
     onUpdate?.(data);
     setAvatar(data.avatar);
     setTitle(data.title);
-    if (operation!=='equip' && data.results.length) setShow({ids:data.results,demo:false});
+    if (operation!=='equip' && data.results.length) setShow(data.results);
     const gained = (data as Game).awards.filter(a=>a.unlocked && !game.awards.some(b=>b.unlocked && b.name===a.name));
     setMessage(operation==='equip' ? 'プロフィールを更新しました。' :
       gained.length ? '称号獲得！ '+gained.map(a=>a.name).join('・') : '図鑑に追加しました。');
@@ -162,8 +171,12 @@ export default function GamePanel({ player,client,onUpdate }: {
       className={'flex-1 py-2 rounded-lg font-bold cursor-pointer '+(tab===t?'bg-emerald-100 text-emerald-800':'hover:bg-slate-50')}
       aria-expanded={tab===t} onClick={()=>{setAvatar(game.avatar);setTitle(game.title);setTab(t===tab?undefined:t);setMessage('');setPin('')}}>{t}</button>)}</div>
     {tab && <div className="px-4 pb-4 space-y-3">
-      {show ? <LabBoot {...show} audio={audio} owned={game.owned} finish={finish}/> : tab==='ガチャ' ? <>
-        {demoControls}
+      {show ? <LabBoot ids={show} demo={false} audio={audio} owned={game.owned} finish={finish}/> : tab==='ガチャ' ? <>
+        <div className="flex justify-end text-xs">
+          <button type="button" className="p-2" aria-pressed={!!audio} disabled={busy} onClick={toggleAudio}>
+            効果音 {audio?'ON':'OFF'}
+          </button>
+        </div>
         {!game.results.length && <LabStandby/>}
         {game.results.length>0 && <Collection key={game.count} results={game.results} owned={game.owned} busy={busy} avatar={avatar}/>}
         <RewardSummary rewards={game.rewards} tickets={game.tickets}/>
