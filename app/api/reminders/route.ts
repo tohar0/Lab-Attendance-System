@@ -1,3 +1,4 @@
+import {createECDH} from 'node:crypto';
 import {getVapidHeaders} from 'web-push';
 import {createClient} from '@supabase/supabase-js';
 
@@ -16,6 +17,11 @@ export async function GET(request:Request){
   const pub=process.env.NEXT_PUBLIC_LAS_PUSH_KEY;
   const d=process.env.LAS_PUSH_PRIVATE_KEY;
   if(!url||!key||!pub||!d) return new Response('Missing push configuration',{status:503});
+  try{
+    const pair=createECDH('prime256v1');
+    pair.setPrivateKey(Buffer.from(d,'base64url'));
+    if(pair.getPublicKey().toString('base64url')!==pub)throw Error();
+  }catch{return new Response('Invalid push configuration',{status:503});}
   const authorize=(origin:string)=>getVapidHeaders(origin,new URL(url).origin,pub,d,'aes128gcm').Authorization;
   authorize('https://fcm.googleapis.com'); // Validate configuration before claiming deliveries.
   const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});

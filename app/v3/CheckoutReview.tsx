@@ -3,17 +3,18 @@ import {local,jst} from './recordDays';
 import css from './Home.module.css';
 
 type Props={
-  arrival:string;now:number;due:boolean;busy:boolean;
+  arrival:string;now:number;due:boolean;away:boolean;busy:boolean;
   submit:(choice:'stay'|'correct',departure?:string)=>void;
 };
-export default function CheckoutReview({arrival,now,due,busy,submit}:Props){
+export default function CheckoutReview({arrival,now,due,away,busy,submit}:Props){
   const [editing,setEditing]=useState(false);
   const [value,setValue]=useState('');
+  const [dismissed,setDismissed]=useState(false);
   const start=Date.parse(arrival);
   const invalid=value && (jst(value)<=start||jst(value)>now);
-  if(!due&&!editing)return <button className={css.fixLink} onClick={()=>setEditing(true)}>退室を忘れた方はこちら</button>;
+  if(!due&&(!away||dismissed)&&!editing)return <button className={css.fixLink} onClick={()=>setEditing(true)}>退室を忘れた方はこちら</button>;
   return <section className={css.review} aria-label="退室の確認">
-    <h2 role="status">{editing?'実際に退室した時刻を入力':'まだ研究室にいますか？'}</h2>
+    <h2 role="status">{editing?'実際に退室した時刻を入力':away?'キャンパスの外ですが、在室中になっています':'まだ研究室にいますか？'}</h2>
     <p>{local(start).replace('T',' ')} に入室 · {Math.floor((now-start)/3600000)}時間経過</p>
     {editing?<form onSubmit={e=>{
       e.preventDefault();
@@ -32,7 +33,7 @@ export default function CheckoutReview({arrival,now,due,busy,submit}:Props){
     </form>:<>
       <p>すでに帰った場合は、実際に退室した時刻を記録できます。</p>
       <div>
-        <button disabled={busy} onClick={()=>submit('stay')}>まだ在室中</button>
+        <button disabled={busy} onClick={()=>due?submit('stay'):setDismissed(true)}>まだ在室中</button>
         <button disabled={busy} onClick={()=>setEditing(true)}>退室時刻を修正</button>
       </div>
     </>}

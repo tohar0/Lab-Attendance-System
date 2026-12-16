@@ -85,8 +85,8 @@ export default function Home({rename,admin,userId,client,nickname,children}:{ren
             {notice&&<p className={css.notice} role="status">{notice}</p>}
             {!connectionError&&inside&&snapshot?.last&&now&&snapshot.review!==undefined&&
               <CheckoutReview key={snapshot.version} arrival={snapshot.last} now={now} busy={busy}
-                due={!!snapshot.review} submit={(choice,time)=>query(choice,snapshot.version,time)}/>}
-            {!connectionError&&advice&&!snapshot?.review&&<p role="status" className={css.advice} data-exit={inside}>{advice}</p>}
+                away={campus.zone==='away'} due={!!snapshot.review} submit={(choice,time)=>query(choice,snapshot.version,time)}/>}
+            {!connectionError&&advice&&(!inside||snapshot?.review===undefined)&&<p role="status" className={css.advice} data-exit={inside}>{advice}</p>}
             <button className={css.punch} disabled={busy||!snapshot||!!connectionError} data-inside={!!inside}
               onClick={()=>query(inside?'exit':'enter',snapshot?.version)}>
               {connectionError?'接続を確認してください':!snapshot?'在室状況を確認中…':busy?'記録中…':inside?'退室する ↗':'入室する →'}
@@ -143,9 +143,10 @@ export default function Home({rename,admin,userId,client,nickname,children}:{ren
               {campus.enabled?'オン':'オフ'}
             </button>
           </div>
-          <p className="mt-2">起動時と画面に戻ったとき、生田キャンパス付近（半径約450m）かを端末内で判定します。位置情報はLASに送信・保存しません。打刻は手動です。</p>
+          <p className="mt-2">起動時・画面に戻ったときと、表示中は約2分ごとに生田キャンパス付近（半径約450m）かを端末内で判定します。位置情報はLASに送信・保存しません。画面を閉じている間は測位しません。打刻はボタンで確定します。</p>
           {campus.enabled&&<div className="mt-3 border-t border-emerald-900/10 pt-3">
             <p role="status">{campus.message}</p>
+            {campus.detail&&<p className="mt-1 text-xs">{campus.detail}</p>}
             <button className="mt-2 underline" disabled={campus.zone==='checking'} onClick={campus.locate}>現在地を再確認</button>
           </div>}
         </section>

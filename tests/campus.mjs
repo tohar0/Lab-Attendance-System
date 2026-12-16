@@ -16,3 +16,11 @@ for(const state of ['off','denied','unavailable','uncertain','checking','unsuppo
   for(const inside of [true,false])assert.equal(suggestion(state,inside),'');
 }
 console.log('Campus boundary, accuracy and suggestions passed');
+import {measureCampus} from '../app/v3/campus.ts';
+assert.deepEqual(measureCampus({latitude:35.6131,longitude:139.549,accuracy:8.2}),{zone:'near',distance:0,accuracy:9});
+assert.equal(zone(0,151),'uncertain');
+assert.equal(zone(650,150),'away');
+assert.equal(zone(0,-1),'uncertain');
+assert.equal(campusZone({latitude:91,longitude:0,accuracy:20}),'uncertain');
+assert.equal(suggestion('away',undefined),'');
+console.log('On-device precision and invalid coordinate handling passed');
