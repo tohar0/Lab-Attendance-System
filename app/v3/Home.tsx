@@ -1,3 +1,4 @@
+import {version} from './version';
 import useHome,{type Theme} from './useHome';
 import Guide from './Guide';
 import Ranking from './Ranking';
@@ -151,6 +152,7 @@ export default function Home({rename,admin,userId,client,nickname,children}:{ren
         <Reminder client={client}/>
         <InstallGuide/>
         <div className="mt-6 rounded-xl bg-white text-slate-800 p-4 space-y-3">{children}</div>
+        <p className="mt-5 text-center font-mono text-xs tracking-wide opacity-80">LAS v{version}</p>
       </section>}
       {admin&&tab===5&&now!==undefined&&<AdminMonth refresh={()=>void query()} client={client} now={now} back={()=>setTab(4)}/>}
       {tab!==0&&<p role="status" className={css.notice}>{notice}</p>}

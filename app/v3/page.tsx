@@ -1,5 +1,6 @@
 'use client';
 
+import {version} from './version';
 import {accessError} from './permissions';
 import {useEffect, useState, type FormEvent} from 'react';
 import {disableReminder} from './Reminder';
@@ -17,6 +18,20 @@ const otpLength = 8;
 const field='mt-1 block w-full rounded-xl border border-emerald-900/20 bg-white p-3 text-base';
 const primary='w-full rounded-xl bg-emerald-800 text-white font-bold p-3 disabled:opacity-50 cursor-pointer';
 const titles={suspended:'利用停止中',loading:'確認中…',email:'メールでログイン',otp:'認証コードを入力',profile:'研究室に参加',home:'マイページ',error:'登録状況を確認できません'};
+
+function joinError({code,message}:{code:string;message:string}){
+  if(message.includes('invalid_invite'))return '招待コードが無効です。管理者に最新のコードをご確認ください。';
+  const denied=accessError(message);
+  if(denied)return denied;
+  switch(code){
+    case 'PGRST202':case 'PGRST203':return '登録機能の設定を確認してください。管理者向け情報：003_display_name.sql（'+code+'）';
+    case '23502':return '登録に必要な項目がデータベースと一致しません。管理者にお知らせください（23502）。';
+    case '23505':return '登録済みの可能性があります。ページを再読み込みしてください（23505）。';
+    case '42501':return '登録権限の設定を管理者にご確認ください（42501）。';
+    case 'PGRST301':case 'PGRST303':return 'ログインし直してから再度お試しください。';
+    default:return code&&/^[A-Z0-9]{5,12}$/.test(code)?'登録できませんでした。管理者にエラー番号をお知らせください（'+code+'）。':'登録結果を確認できません。通信状況を確認し、ページを再読み込みしてください。';
+  }
+}
 
 function inviteError({code,message}:{code:string;message:string}){
   const denied=accessError(message);
@@ -112,7 +127,7 @@ export default function Registration(){
         if(!nickname)return say('表示名を入力してください。');
         const {error}=await db.rpc('las_join',{code:get('code'),nickname});
         if(!current())return;
-        if(error)return say(error.message.includes('invalid_invite')?'招待コードが無効です。管理者に最新のコードをご確認ください。':'登録できませんでした。入力内容と登録状況をご確認ください。');
+        if(error)return say(joinError(error));
         location.reload();
       }
     }catch{if(current())say('通信に失敗しました。再度お試しください。');}
@@ -161,7 +176,7 @@ export default function Registration(){
     <section className="mx-auto max-w-md overflow-hidden rounded-3xl border border-emerald-950/10 bg-white shadow-sm">
       <header className="bg-emerald-950 px-6 py-7 text-white">
         <div className="flex items-center justify-between font-mono text-sm tracking-widest text-emerald-200">
-          <span>SRL　/　LAS 3.0</span><span aria-hidden>◆ ◇ ◇</span>
+          <span>SRL　/　LAS {version}</span><span aria-hidden>◆ ◇ ◇</span>
         </div>
         <h1 className="mt-4 text-2xl font-bold">{titles[screen]}</h1>
       </header>

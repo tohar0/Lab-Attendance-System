@@ -54,6 +54,17 @@ async function inspect(fresh){
     await db.exec(`select public.las_home('enter',0);
       select public.las_grant_stones(array['${uid}'::uuid],gen_random_uuid(),10,'Test');`);
     assert.equal((await rows("select public.las_game()->>'balance' as amount"))[0].amount,'15');
+    // Exercise the same named arguments as PostgREST after all migrations.
+    const code=(await rows('select public.las_invite(true) as code'))[0].code;
+    const member='00000000-0000-4000-8000-000000000002';
+    await db.exec(`reset role;
+      insert into auth.users values ('${member}','member@example.org',now());
+      create or replace function auth.uid() returns uuid language sql as $$select '${member}'::uuid$$;
+      set role authenticated;`);
+    await db.query('select public.las_join(code => $1,nickname => $2)',[code,'研究員']);
+    const profile=(await rows('select public.las_me() as profile'))[0].profile;
+    assert.equal(profile.nickname,'研究員');
+    assert.equal(profile.is_admin,false);
     return catalog;
   }finally{await db.close();}
 }
