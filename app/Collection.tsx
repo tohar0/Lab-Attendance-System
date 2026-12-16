@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import { Pixel, characters } from './Pixel';
 import styles from './Collection.module.css';
 
@@ -40,16 +40,16 @@ function SpecialReveal({ id }: { id: number }) {
 
 export default function Collection({ results, owned, select, busy, avatar }: Props) {
   const drawing = !!results?.length;
-  const [rank,setRank] = useState(characters[avatar ?? 26]?.rank ?? 'N');
-  const ids = results ? drawing ? results : [59,75,70,21,22] :
-    groups[ranks.indexOf(rank)];
-  const best = drawing ? ids.find(isAccepted) ?? ids.reduce((a,b)=>ranks.indexOf(characters[b].rank)>ranks.indexOf(characters[a].rank)?b:a) : avatar || 26;
+  const firstOwned = allCharacterIds.find(key=>owned[key]);
+  const [rank,setRank] = useState(characters[avatar ?? firstOwned ?? 26]?.rank ?? 'N');
+  const ids = results ?? groups[ranks.indexOf(rank)].filter(key=>owned[key]);
+  const best = drawing ? ids.find(isAccepted) ?? ids.reduce((a,b)=>ranks.indexOf(characters[b].rank)>ranks.indexOf(characters[a].rank)?b:a) : avatar ?? ids[0];
   const [index,setIndex] = useState(Math.max(0,ids.indexOf(best)));
   const id = ids[index] ?? ids[0];
   const c = characters[id];
   return <div className="space-y-3">
-    <p className="text-xs font-bold">{results ? drawing ? '獲得した仲間' : 'ラインナップの一例' :
-      `図鑑　${allCharacterIds.filter(key=>owned[key]).length} / ${allCharacterIds.length}`}　タップで詳細</p>
+    <p className="text-xs font-bold">{drawing ? '獲得した仲間' :
+      `図鑑　${allCharacterIds.filter(key=>owned[key]).length} / ${allCharacterIds.length}`}{ids.length>1 && '　タップで詳細'}</p>
     {!results && <div className="grid grid-cols-5 gap-1" role="group" aria-label="ランクごとの収集数">
       {ranks.map(r=>{
         const group = groups[ranks.indexOf(r)];
@@ -57,36 +57,32 @@ export default function Collection({ results, owned, select, busy, avatar }: Pro
           aria-pressed={rank===r} onClick={()=>{
             if (rank===r) return;
             setRank(r);
-            setIndex(Math.max(0,group.indexOf(avatar ?? -1)));
+            setIndex(Math.max(0,group.filter(k=>owned[k]).indexOf(avatar ?? -1)));
           }}>
           <span className={styles.badge}>{r}</span>
           <span className="text-xs tabular-nums">{group.filter(k=>owned[k]).length}/{group.length}</span>
         </button>;
       })}
     </div>}
-    {ids.length>1 && <div key={rank} className={results ? 'grid grid-cols-5 gap-1' : 'grid gap-2 max-h-80 scroll-pt-10 overflow-auto p-1 '+(rank==='SSR'||rank==='UR'?'grid-cols-2':'grid-cols-3')}>
+    {!results && <h3 className={styles.heading} data-rank={rank}>
+      <span>{rank}　{'★'.repeat(ranks.indexOf(rank)+1)}</span>
+      <span>排出率 {rates[ranks.indexOf(rank)]}%</span>
+    </h3>}
+    {!results && !ids.length && <p className="py-4 text-center text-sm">{rank}の仲間はまだいません</p>}
+    {(results ? ids.length>1 : ids.length>0) && <div key={rank} className={results ? 'grid grid-cols-5 gap-1' : 'grid gap-2 max-h-80 overflow-auto p-1 '+(rank==='SSR'||rank==='UR'?'grid-cols-2':'grid-cols-3')}>
       {ids.map((key,i)=>{
         const item = characters[key];
-        const level = ranks.indexOf(item.rank);
-        const group = groups[level];
-        return <Fragment key={i}>
-          {!results && key === group[0] && <h3 className={styles.heading} data-rank={item.rank}>
-            <span>{item.rank}　{'★'.repeat(level+1)}</span>
-            <span>排出率 {rates[level]}%</span>
-          </h3>}
-          <button type="button" aria-pressed={index===i} aria-label={item.name+' '+item.rank}
+        return <button key={i} type="button" aria-pressed={index===i} aria-label={item.name+' '+item.rank}
           className={styles.tile} data-rank={item.rank} data-draw={drawing}
           style={{animationDelay:i*75+'ms'}} onClick={()=>setIndex(i)}>
           <Pixel id={key} size={results ? 40 : rank==='UR' ? 90 : rank==='SSR' ? 74 : rank==='SR' ? 64 : rank==='R' ? 58 : 54}/>
           <span className={styles.badge}>{item.rank}</span>
-          {!results && <span className="text-[11px] leading-tight">{item.name}<br/>{owned[key] ? '× '+owned[key] : '未入手'}</span>}
-        </button></Fragment>;
+          {!results && <span className="text-[11px] leading-tight">{item.name}<br/>× {owned[key]}</span>}
+        </button>;
       })}
     </div>}
-    {results && <div className="grid grid-cols-5 text-center text-xs">
-      {ranks.map((rank,i)=><span key={rank}><b>{rank}</b><br/>{rates[i]}%</span>)}
-    </div>}
-    <div key={index} data-rank={c.rank} className={styles.detail} data-draw={drawing}>
+    {results && <DropRates/>}
+    {c && <div key={index} data-rank={c.rank} className={styles.detail} data-draw={drawing}>
       {drawing && c.rank === 'SSR' && <div className={styles.rare}>✦　SSR 獲得　✦</div>}
       {drawing && c.rank === 'UR' && <SpecialReveal id={id}/> }
       <div className="flex items-center gap-3">
@@ -102,6 +98,12 @@ export default function Collection({ results, owned, select, busy, avatar }: Pro
         disabled={busy || !owned[id]} onClick={()=>select(avatar===id ? null : id)}>
         {!owned[id] ? '未入手' : avatar===id ? '相棒を外す' : '相棒に選ぶ'}
       </button>}
-    </div>
+    </div>}
   </div>;
+}
+
+export function DropRates() {
+  return <div className="grid grid-cols-5 text-center text-xs">
+      {ranks.map((rank,i)=><span key={rank}><b>{rank}</b><br/>{rates[i]}%</span>)}
+    </div>;
 }

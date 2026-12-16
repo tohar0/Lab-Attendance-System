@@ -18,10 +18,34 @@
 .sky {inset:4% 23% 70% 33%;overflow:hidden}
 .sky i {
   position:absolute;
-  width:50%;height:.55cqw;
-  background:linear-gradient(90deg,white,var(--light) 9%,transparent);
+  width:52%;height:.65cqw;
+  transform-origin:left center;
+  background:linear-gradient(90deg,white,var(--light) 18%,transparent);
   filter:drop-shadow(0 0 .8cqw var(--light));
-  animation:meteor calc(var(--time)*.23) linear both;
+  animation:meteor calc(var(--time)*.16) linear both;
+}
+.sky i::before,.sky i::after {
+  content:"";position:absolute;left:0;top:50%;
+  transform:translate(-50%,-50%);
+  width:1.5cqw;aspect-ratio:1;border-radius:50%;
+  background:white;
+  box-shadow:0 0 1cqw white,0 0 2cqw var(--light);
+}
+.stage[data-rank=SR] .sky i {
+  height:1.15cqw;
+  width:74%;
+  background:linear-gradient(90deg,white 0 5%,#efcaff 15%,#bf61ff 44%,transparent);
+  filter:drop-shadow(0 0 .55cqw #fff) drop-shadow(0 0 1.3cqw #a42bff);
+  animation:shoot calc(var(--time)*.31) cubic-bezier(.42,0,.55,1) both;
+}
+.stage[data-rank=SR] .sky i::before {
+  width:2.6cqw;
+  box-shadow:0 0 1cqw .5cqw white,0 0 3cqw 1.5cqw #c342ff;
+}
+.stage[data-rank=SR] .sky i::after {
+  width:7.5cqw;
+  transform:translate(-50%,-50%) rotate(19deg);
+  clip-path:polygon(50% 0,58% 40%,100% 50%,58% 60%,50% 100%,42% 60%,0 50%,42% 40%);
 }
 .aurora {
   position:absolute;inset:-20%;
@@ -72,12 +96,19 @@
 .name strong {font: bold 3cqw monospace;color:#75ffd9}
 .track {inset:91% 14% 6%;background:#061934;border:1px solid #77dfdb;border-radius:4px;overflow:hidden}
 .track div {height:100%;background:repeating-linear-gradient(90deg,#73ffea 0 3.6cqw,transparent 3.6cqw 4cqw);animation:load var(--time) steps(18) both}
-@keyframes load {0%{width:0} 62%,100%{width:100%}}
-@keyframes power {0%{opacity:0} 30%{opacity:.25} 62%{opacity:1} 100%{opacity:.68}}
+@keyframes load {0%{width:0} 35%,70%{width:94%} 75%,100%{width:100%}}
+@keyframes power {0%{opacity:0} 35%,66%{opacity:.19} 74%{opacity:1} 100%{opacity:.68}}
 @keyframes meteor {
-  0%{opacity:0;transform:translate(35%,-450%) rotate(-26deg)}
-  24%,70%{opacity:1}
-  100%{opacity:0;transform:translate(-120%,1800%) rotate(-26deg)}
+  0%{opacity:0;transform:translate(0,0) rotate(-18deg)}
+  18%,76%{opacity:1}
+  100%{opacity:0;transform:translate(-28cqw,9cqw) rotate(-18deg)}
+}
+@keyframes shoot {
+  0%{opacity:0;transform:rotate(-19deg) scale(.08)}
+  18%{opacity:1;transform:translate(-2cqw,.7cqw) rotate(-19deg) scale(.75)}
+  66%{opacity:1;transform:translate(-29cqw,10cqw) rotate(-19deg) scale(1)}
+  86%{opacity:1;transform:translate(-37cqw,12.75cqw) rotate(-19deg) scale(.85)}
+  100%{opacity:0;transform:translate(-40cqw,13.8cqw) rotate(-19deg) scale(.3)}
 }
 @keyframes curtain {
   0%,34%{opacity:0;transform:translateY(-30%) skewY(10deg)}
@@ -85,20 +116,20 @@
   100%{opacity:.8;transform:translateY(10%) skewY(-7deg)}
 }
 @keyframes sweep {
-  0%,14%{top:76%;opacity:0}
-  20%,50%{opacity:1}
-  60%,100%{top:24%;opacity:0}
+  0%,6%{top:76%;opacity:0}
+  10%,31%{opacity:1}
+  36%,100%{top:24%;opacity:0}
 }
 @keyframes boot {
   0%{opacity:0;clip-path:inset(100% 0 0);filter:brightness(0)}
-  14%{opacity:.9;clip-path:inset(100% 0 0)}
-  56%{clip-path:inset(0);filter:brightness(0) drop-shadow(0 0 .7cqw #57fbea)}
-  62%{filter:brightness(2.5) drop-shadow(0 0 2cqw var(--light))}
-  74%,100%{opacity:1;clip-path:inset(0);filter:brightness(1) drop-shadow(0 0 1cqw var(--light))}
+  6%{opacity:.9;clip-path:inset(100% 0 0)}
+  35%,70%{clip-path:inset(0);filter:brightness(0) drop-shadow(0 0 .7cqw #57fbea)}
+  74%{filter:brightness(2.5) drop-shadow(0 0 2cqw var(--light))}
+  81%,100%{opacity:1;clip-path:inset(0);filter:brightness(1) drop-shadow(0 0 1cqw var(--light))}
 }
 @media (prefers-reduced-motion:reduce) {
   .stage * {animation:none!important}
-  .scan,.sky i {display:none}
+  .scan,.sky i,.reboot,.upgrade {display:none}
 }
 .upgrade {
   inset:0;
@@ -116,8 +147,8 @@
   animation:reboot var(--time) both;
 }
 @keyframes reboot {
-  0%,27%,53%,100% {opacity:0}
-  29%,49% {opacity:1}
+  0%,21%,40%,100% {opacity:0}
+  23%,37% {opacity:1}
 }
 @keyframes upgrade {
   0%,45%,100% {opacity:0}

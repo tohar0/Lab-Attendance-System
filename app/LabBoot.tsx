@@ -9,6 +9,8 @@ export const samples = { N:[26], R:[75], SR:[70], SSR:[34], UR:[54],
 const ranks = ['N','R','SR','SSR','UR'];
 const colors = ['#edffff','#41bbff','#d587ff','#ffda57','#83fff3'];
 
+const revealAt = .75;
+
 function playCue(audio: AudioContext, level: number, seconds: number) {
   const start = audio.currentTime;
   const gain = audio.createGain();
@@ -29,7 +31,7 @@ function playCue(audio: AudioContext, level: number, seconds: number) {
   }
   note(330,0,.15);
   note(660,seconds*.22,.18);
-  [523,659,784,988,1047,1319].slice(0,level+2).forEach((hz,i)=>note(hz,seconds*.64+i*.07,.32));
+  [523,659,784,988,1047,1319].slice(0,level+2).forEach((hz,i)=>note(hz,seconds*revealAt+i*.07,.32));
   return () => gain.disconnect();
 }
 
@@ -48,9 +50,10 @@ export default function LabBoot({ids,demo,owned,audio,finish}:Props) {
   const id = ids[index];
   const {rank,name} = characters[id];
   const level = ranks.indexOf(rank);
+  const concealed = demo && !owned[id];
   const reboot = id===9;
   const isNew = !demo && ids.indexOf(id)===index && owned[id]===ids.filter(k=>k===id).length;
-  const duration = ids.length===1 ? 3500+level*350 : [1200,1300,1700,2400,3200][level];
+  const duration = ids.length===1 ? [4500,4800,6600,7200,7900][level] : [1400,1500,3400,4100,4800][level];
 
   useEffect(()=>{
     stage.current?.scrollIntoView({block:'nearest'});
@@ -61,7 +64,7 @@ export default function LabBoot({ids,demo,owned,audio,finish}:Props) {
       const skip = window.setTimeout(finish,0);
       return ()=>window.clearTimeout(skip);
     }
-    const reveal = window.setTimeout(()=>setOnline(true),duration*.64);
+    const reveal = window.setTimeout(()=>setOnline(true),duration*revealAt);
     const advance = window.setTimeout(()=>{
       if (index===ids.length-1) finish();
       else { setOnline(false); setIndex(index+1); }
@@ -81,18 +84,22 @@ export default function LabBoot({ids,demo,owned,audio,finish}:Props) {
       <div className={styles.sky}>
         {level===4 && <div className={styles.aurora}/>}
         {Array.from({length:[0,0,1,3,7][level]},(_,i)=>
-          <i key={i} style={{left:(90-i*11%70)+'%',top:(i*13%39)+'%',animationDelay:duration*(.24+i*.045)+'ms'}}/>)}
+          <i key={i} style={{left:(93-(i*13)%33)+'%',top:(9+(i*17)%28)+'%',
+            animationDelay:duration*(.38+i*.028)+'ms'}}/>)}
       </div>
       {level>=3 && <div className={styles.upgrade}/>}
       <div className={styles.ring}/>
-      <div className={styles.unit} aria-hidden="true"><Pixel id={id} size={320}/></div>
+      <div className={styles.unit} aria-hidden="true">{concealed ? <svg viewBox="0 0 32 32" shapeRendering="crispEdges">
+        <path fill="#101a37" stroke="var(--light)" d="M6 4H26V6H28V26H26V28H6V26H4V6H6Z"/>
+        <path fill="var(--light)" d="M10 10H12V8H20V10H22V16H20V18H18V20H14V16H16V14H18V12H14V14H10ZM14 22H18V25H14Z"/>
+      </svg> : <Pixel id={id} size={320}/>}</div>
       <div className={styles.scan}/>
       {reboot && <div className={styles.reboot}>99%　REBOOT...</div>}
       <div className={styles.status}>{online?'ONLINE': 'BOOT'}　{index+1}/{ids.length}</div>
       {demo && <div className={styles.demo}>DEMO</div>}
       <div className={styles.track}><div/></div>
       {online && <div className={styles.name} role="status">
-        <b>{rank}</b> {name} {isNew && <strong>NEW</strong>}
+        <b>{rank}</b> {concealed ? '？？？' : name} {isNew && <strong>NEW</strong>}
       </div>}
     </div>
     <button type="button" className="w-full mt-2 rounded-lg border py-2 font-bold" onClick={finish}>
