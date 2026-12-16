@@ -1,0 +1,164 @@
+import {version} from './version';
+import useHome,{type Theme} from './useHome';
+import Guide from './Guide';
+import Ranking from './Ranking';
+import {Personal,LoginBonus} from './Personal';
+import YearReport from './YearReport';
+import personal from './Personal.module.css';
+import {local,todayMinutes} from './recordDays';
+import AdminMonth from './AdminMonth';
+import CheckoutReview from './CheckoutReview';
+import Records from './Records';
+import useCampus from './useCampus';
+import {suggestion} from './campus';
+import Reminder from './Reminder';
+import {InstallGuide} from './Install';
+import GamePanel from '../GamePanel';
+import {useState,type ReactNode} from 'react';
+import type {SupabaseClient} from '@supabase/supabase-js';
+import {Pixel} from '../Pixel';
+import css from './Home.module.css';
+
+const themes = {A:'Pixel Lab', B:'Daylight', C:'Evergreen'};
+const clock=new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const date=new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric',weekday:'short'});
+const tabs=['ホーム','メンバー','記録','ガチャ','設定'];
+const paths=[
+  'M3 11L12 3L21 11V21H15V14H9V21H3Z',
+  'M2 21V18Q2 14 8 14T14 18V21M8 4a4 4 0 1 0 .01 0M16 5a3 3 0 0 1 0 6M17 14Q22 14 22 19V21',
+  'M4 21V12H7V21ZM11 21V7H14V21ZM18 21V3H21V21Z',
+  'M2 9L7 3H17L22 9L12 21ZM2 9H22M12 3L8 9L12 21L16 9Z',
+  'M3 7H8M12 7H21M3 17H14M18 17H21M10 5a2 2 0 1 0 .01 0M16 15a2 2 0 1 0 .01 0'
+];
+
+export default function Home({rename,admin,userId,client,nickname,children}:{rename:(name:string)=>void;admin:boolean;userId:string;client:SupabaseClient;nickname:string;children:ReactNode}){
+  const [activeTab,selectTab]=useState(0);
+  const {connectionError,reaction,reactTo,snapshot,notice,setNotice,busy,now,game,bonus,closeBonus,updateGame,query}=useHome(client);
+  const tab=activeTab===5&&!admin?4:activeTab;
+  const [preview,setPreview]=useState<Theme>('B');
+  const [yearly,setYearly]=useState(false);
+  function setTab(next:number){
+    selectTab(next);
+    setNotice('');
+    reactTo(undefined);
+    window.scrollTo(0,0);
+  }
+  const theme=snapshot?.theme??preview;
+  const inside=snapshot?.inside;
+  const campus=useCampus(userId);
+  const advice=suggestion(campus.zone,inside);
+  const minutes=snapshot&&now?todayMinutes(snapshot,now):0;
+  const members=snapshot?.members??[];
+  const badges=game?.badges;
+  const matched=badges?.length===members.length&&badges.every((b,i)=>b.nickname===members[i]);
+  const today=now?snapshot?.recent.filter(r=>local(Date.parse(r.stamped)).slice(0,10)===local(now).slice(0,10)).slice(0,4):[];
+  return <main lang="ja" className={css.canvas} data-theme={theme}>
+    <section className={css.panel}>
+      <header className={css.header}><b className={css.brand}>LAS</b>
+        {game&&tab!==3&&<button className={css.stones} onClick={()=>setTab(3)}>◆ 研究石 {game.balance}</button>}<span>{now?date.format(now):'—'}</span>
+        <Guide userId={userId} first={!!snapshot&&!snapshot.recent.length&&tab===0}/>
+      </header>
+      <div className={css.content}>
+      {connectionError&&<div className={css.error} role="alert">
+        <span>{connectionError}{snapshot&&' 最終更新 '+clock.format(Date.parse(snapshot.now))}</span>
+        <button onClick={()=>void query()}>再確認</button>
+      </div>}
+      {bonus&&<LoginBonus reward={bonus} close={closeBonus}/>}
+      {tab<2 && <div className={tab===0?css.dashboard:undefined}>
+        {tab===0 && <div className={css.primary}>
+          <div className={css.scene}>
+            <div className={css.identity}>
+              {game?.title&&<small>{game.title}</small>}
+              <h1>{nickname}</h1>
+              <b>● {snapshot?inside?'在室中':'退室中':'確認中'}</b>
+              <strong>{now?clock.format(now):'--:--'}</strong>
+              <span>{snapshot?.last?(inside?'入室 ':'退室 ')+clock.format(Date.parse(snapshot.last)):'打刻なし'}</span>
+            </div>
+            <div className={css.robot} data-motion={reaction} aria-hidden>{game?.avatar?<Pixel id={game.avatar} size={128}/>:
+              <svg viewBox="0 0 32 32" fill="#113949" shapeRendering="crispEdges">
+                <path d="M14 2h4v4h-1v3h9v3h3v4h2v7h-3v3h-5v4h-6v-4h-2v4H9v-4H4v-3H1v-7h2v-4h3V9h9V6h-1z"/>
+                <path fill="#effff8" d="M7 11h18v2h2v11H5V13h2z"/>
+                <path d="M8 14h16v7H8z"/><path fill="#62ffcb" d="M11 16h2v3h-2zm8 0h2v3h-2zM15 3h2v2h-2z"/>
+              </svg>}</div>
+          </div>
+          <div className={css.actions}>
+            {notice&&<p className={css.notice} role="status">{notice}</p>}
+            {!connectionError&&inside&&snapshot?.last&&now&&snapshot.review!==undefined&&
+              <CheckoutReview key={snapshot.version} arrival={snapshot.last} now={now} busy={busy}
+                due={!!snapshot.review} submit={(choice,time)=>query(choice,snapshot.version,time)}/>}
+            {!connectionError&&advice&&!snapshot?.review&&<p role="status" className={css.advice} data-exit={inside}>{advice}</p>}
+            <button className={css.punch} disabled={busy||!snapshot||!!connectionError} data-inside={!!inside}
+              onClick={()=>query(inside?'exit':'enter',snapshot?.version)}>
+              {connectionError?'接続を確認してください':!snapshot?'在室状況を確認中…':busy?'記録中…':inside?'退室する ↗':'入室する →'}
+            </button>
+          </div>
+          <div className={css.stats}>
+            <div>今日の在室<strong>{snapshot?Math.floor(minutes/60)+'時間'+minutes%60+'分':'—'}</strong></div>
+            <div>連続入室<strong>{snapshot?snapshot.streak+'日':'—'}</strong></div>
+          </div>
+        </div>}
+        <div className={css.side}>
+        <section className={css.section}>
+          <h2>在室メンバー <span className={css.count}>{snapshot?members.length+'人':'—'}</span></h2>
+          {snapshot&&!members.length && <p>現在、在室中のメンバーはいません。</p>}
+          <div className={css.people}>{members.slice(0,tab===0?6:undefined).map((name,i)=>{
+            const profile=matched?badges[i]:undefined;
+            return <span key={i}>{profile?.avatar&&<Pixel id={profile.avatar} size={36}/>}
+              <span>{profile?.title&&<small>{profile.title}</small>}{name}</span></span>;
+          })}</div>
+          {tab===0&&members.length>6&&<button onClick={()=>setTab(1)}>全員を見る →</button>}
+        </section>
+        {tab===0&&<section className={css.section}>
+          <div className={css.linkRow}><h2>今日の打刻</h2><button onClick={()=>{setYearly(false);setTab(2);}}>記録を見る →</button></div>
+          {snapshot&&!today?.length&&<p>今日の打刻はまだありません。</p>}
+          {today?.map(r=><div className={css.log} key={r.id} data-enter={r.entered}>
+            <span>{r.entered?'入室':'退室'}</span><time dateTime={r.stamped}>{clock.format(Date.parse(r.stamped))}</time>
+          </div>)}
+        </section>}
+        </div>
+      </div>}
+      {tab===1&&<Ranking client={client}/>}
+      {tab===2&&<div className={personal.tabs}>
+        <button aria-pressed={!yearly} onClick={()=>setYearly(false)}>月間記録</button>
+        <button aria-pressed={yearly} onClick={()=>setYearly(true)}>年間レポート</button>
+      </div>}
+      {tab===2&&now!==undefined&&yearly&&<YearReport client={client} now={now}/>}
+      {tab===2&&now!==undefined&&!yearly&&<Records recent={snapshot?.recent??[]} client={client} now={now} refresh={()=>void query()}/>}
+      {tab===3&&<div className="px-3 pb-4"><GamePanel client={client} onUpdate={updateGame}/></div>}
+      {tab===4&&<section className={css.section}>
+        {admin&&<button className={css.admin} onClick={()=>setTab(5)}>研究室の管理画面 <span>月間集計・CSV　→</span></button>}
+        <Personal client={client} rename={name=>{rename(name);void query();}}/>
+        <h2>ホームのテーマ</h2>
+
+        {(Object.keys(themes) as Theme[]).map(t=><button type="button" key={t} data-theme={t}
+          className={css.option} aria-pressed={theme===t} disabled={busy}
+          onClick={()=>snapshot?query(t):setPreview(t)}>
+          <span className={css.thumb}/><b>{t}　{themes[t]}</b>{theme===t&&<span>✓</span>}
+        </button>)}
+        <section className="mt-5 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-950">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="font-bold">位置情報で打刻を提案</h3>
+            <button role="switch" aria-checked={campus.enabled} aria-label="位置情報で打刻を提案"
+              onClick={campus.toggle} className="rounded-full px-4 py-2 font-bold bg-slate-200 aria-checked:bg-emerald-800 aria-checked:text-white">
+              {campus.enabled?'オン':'オフ'}
+            </button>
+          </div>
+          <p className="mt-2">起動時と画面に戻ったとき、生田キャンパス付近（半径約450m）かを端末内で判定します。位置情報はLASに送信・保存しません。打刻は手動です。</p>
+          {campus.enabled&&<div className="mt-3 border-t border-emerald-900/10 pt-3">
+            <p role="status">{campus.message}</p>
+            <button className="mt-2 underline" disabled={campus.zone==='checking'} onClick={campus.locate}>現在地を再確認</button>
+          </div>}
+        </section>
+        <Reminder client={client}/>
+        <InstallGuide/>
+        <div className="mt-6 rounded-xl bg-white text-slate-800 p-4 space-y-3">{children}</div>
+        <p className="mt-5 text-center font-mono text-xs tracking-wide opacity-80">LAS v{version}</p>
+      </section>}
+      {admin&&tab===5&&now!==undefined&&<AdminMonth refresh={()=>void query()} client={client} now={now} back={()=>setTab(4)}/>}
+      {tab!==0&&<p role="status" className={css.notice}>{notice}</p>}
+      </div>
+      <nav aria-label="メインメニュー" className={css.nav}>{tabs.map((label,i)=><button key={label} aria-pressed={tab===i||(tab===5&&i===4)}
+        onClick={()=>setTab(i)}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden><path d={paths[i]}/></svg>{label}</button>)}</nav>
+    </section>
+  </main>;
+}

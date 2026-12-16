@@ -1,0 +1,156 @@
+.stage {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  border-radius:12px;
+  background:#071329;
+  container-type:inline-size;
+  color:#a9fff4;
+}
+.stage > div {position:absolute;pointer-events:none}
+.lighting {
+  inset:0;
+  background:radial-gradient(ellipse at 50% 75%,var(--light),transparent 57%),
+    linear-gradient(0deg,var(--light),transparent 80%);
+  mix-blend-mode:overlay;
+  animation:power var(--time) both;
+}
+.sky {inset:4% 23% 70% 33%;overflow:hidden}
+.sky i {
+  position:absolute;
+  width:52%;height:.65cqw;
+  transform-origin:left center;
+  background:linear-gradient(90deg,white,var(--light) 18%,transparent);
+  filter:drop-shadow(0 0 .8cqw var(--light));
+  animation:meteor calc(var(--time)*.16) linear both;
+}
+.sky i::before,.sky i::after {
+  content:"";position:absolute;left:0;top:50%;
+  transform:translate(-50%,-50%);
+  width:1.5cqw;aspect-ratio:1;border-radius:50%;
+  background:white;
+  box-shadow:0 0 1cqw white,0 0 2cqw var(--light);
+}
+.stage[data-rank=SR] .sky i {
+  height:1.15cqw;
+  width:74%;
+  background:linear-gradient(90deg,white 0 5%,#efcaff 15%,#bf61ff 44%,transparent);
+  filter:drop-shadow(0 0 .55cqw #fff) drop-shadow(0 0 1.3cqw #a42bff);
+  animation:shoot calc(var(--time)*.31) cubic-bezier(.42,0,.55,1) both;
+}
+.stage[data-rank=SR] .sky i::before {
+  width:2.6cqw;
+  box-shadow:0 0 1cqw .5cqw white,0 0 3cqw 1.5cqw #c342ff;
+}
+.stage[data-rank=SR] .sky i::after {
+  width:7.5cqw;
+  transform:translate(-50%,-50%) rotate(19deg);
+  clip-path:polygon(50% 0,58% 40%,100% 50%,58% 60%,50% 100%,42% 60%,0 50%,42% 40%);
+}
+.aurora {
+  position:absolute;inset:-20%;
+  background:linear-gradient(165deg,transparent 10%,#34ffd9 35%,transparent 39%,#ae75ff 53%,#ff86c7 60%,transparent 65%);
+  mask-image:repeating-linear-gradient(90deg,#000 0, #0009 1%, #000 2%);
+  filter:blur(.8cqw);
+  animation:curtain var(--time) both;
+}
+.ring {
+  inset:69% 32% 21%;
+  border:.6cqw solid var(--light);
+  border-radius:50%;
+  box-shadow:0 0 2cqw var(--light),inset 0 0 2cqw var(--light);
+  animation:power var(--time) both;
+}
+.stage[data-rank=UR] .ring {
+  background:conic-gradient(#f06,#ffdb40,#53ffdf,#58aaff,#b586ff,#f06);
+  border-color:white;
+  filter:drop-shadow(0 0 2cqw #ef76ff);
+}
+.unit {
+  left:33%;width:34%;bottom:24%;
+  aspect-ratio:1;
+  animation:boot var(--time) both;
+}
+.unit > * {display:block;width:100%!important;height:100%!important}
+.scan {
+  left:29%;width:42%;height:.6cqw;
+  background:white;box-shadow:0 0 1cqw .4cqw #44ffef;
+  animation:sweep var(--time) both;
+}
+.status,.demo,.name {
+  background:#04102bea;
+  padding:1cqw 2cqw;
+  border:1px solid currentColor;
+  border-radius:1cqw;
+  font:bold 3.3cqw monospace;
+}
+.status {top:4%;left:3%}
+.demo {top:4%;right:3%;color:#fde68a}
+.name {
+  bottom:5%;left:50%;transform:translateX(-50%);
+  white-space:nowrap;color:white;border-color:var(--light);
+  font:700 3.9cqw/1.45 sans-serif;
+  box-shadow:0 0 3cqw #020617;
+}
+.name b {color:var(--light);margin-right:1cqw}
+.name strong {font: bold 3cqw monospace;color:#75ffd9}
+.track {inset:91% 14% 6%;background:#061934;border:1px solid #77dfdb;border-radius:4px;overflow:hidden}
+.track div {height:100%;background:repeating-linear-gradient(90deg,#73ffea 0 3.6cqw,transparent 3.6cqw 4cqw);animation:load var(--time) steps(18) both}
+@keyframes load {0%{width:0} 35%,70%{width:94%} 75%,100%{width:100%}}
+@keyframes power {0%{opacity:0} 35%,66%{opacity:.19} 74%{opacity:1} 100%{opacity:.68}}
+@keyframes meteor {
+  0%{opacity:0;transform:translate(0,0) rotate(-18deg)}
+  18%,76%{opacity:1}
+  100%{opacity:0;transform:translate(-28cqw,9cqw) rotate(-18deg)}
+}
+@keyframes shoot {
+  0%{opacity:0;transform:rotate(-19deg) scale(.08)}
+  18%{opacity:1;transform:translate(-2cqw,.7cqw) rotate(-19deg) scale(.75)}
+  66%{opacity:1;transform:translate(-29cqw,10cqw) rotate(-19deg) scale(1)}
+  86%{opacity:1;transform:translate(-37cqw,12.75cqw) rotate(-19deg) scale(.85)}
+  100%{opacity:0;transform:translate(-40cqw,13.8cqw) rotate(-19deg) scale(.3)}
+}
+@keyframes curtain {
+  0%,34%{opacity:0;transform:translateY(-30%) skewY(10deg)}
+  65%{opacity:.95}
+  100%{opacity:.8;transform:translateY(10%) skewY(-7deg)}
+}
+@keyframes sweep {
+  0%,6%{top:76%;opacity:0}
+  10%,31%{opacity:1}
+  36%,100%{top:24%;opacity:0}
+}
+@keyframes boot {
+  0%{opacity:0;clip-path:inset(100% 0 0);filter:brightness(0)}
+  6%{opacity:.9;clip-path:inset(100% 0 0)}
+  35%,70%{clip-path:inset(0);filter:brightness(0) drop-shadow(0 0 .7cqw #57fbea)}
+  74%{filter:brightness(2.5) drop-shadow(0 0 2cqw var(--light))}
+  81%,100%{opacity:1;clip-path:inset(0);filter:brightness(1) drop-shadow(0 0 1cqw var(--light))}
+}
+@media (prefers-reduced-motion:reduce) {
+  .stage * {animation:none!important}
+  .scan,.sky i,.reboot,.upgrade {display:none}
+}
+.upgrade {
+  inset:0;
+  background:radial-gradient(ellipse at 50% 75%,#c855ff,transparent 65%);
+  mix-blend-mode:screen;
+  animation:upgrade var(--time) both;
+}
+.reboot {
+  inset:0;
+  display:grid;
+  place-items:center;
+  color:#ffbf65;
+  background:#02071af5;
+  font:bold 5cqw monospace;
+  animation:reboot var(--time) both;
+}
+@keyframes reboot {
+  0%,21%,40%,100% {opacity:0}
+  23%,37% {opacity:1}
+}
+@keyframes upgrade {
+  0%,45%,100% {opacity:0}
+  25% {opacity:.8}
+}

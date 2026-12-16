@@ -1,0 +1,17 @@
+{
+  "name": "LAS 研究室在室管理",
+  "short_name": "LAS",
+  "lang": "ja",
+  "description": "SRLの入退室を記録し、在室メンバーを確認できます。",
+  "id": "/v3",
+  "start_url": "/v3",
+  "scope": "/v3",
+  "display": "standalone",
+  "background_color": "#e8f0ed",
+  "theme_color": "#003b32",
+  "icons": [
+    {"src": "/las/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/las/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "/las/maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
