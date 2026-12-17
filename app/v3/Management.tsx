@@ -86,7 +86,15 @@ export default function Management({client,members,person,close,updated,openReco
       {person.inside&&!person.is_admin&&<small>利用停止には先に退室の記録が必要です。</small>}
       {person.is_admin&&!person.self&&<small>利用停止には先に管理者権限の解除が必要です。</small>}
       </>:<>
-        <button onClick={()=>select(people.length===active.length?[]:active.map(m=>m.id))}>{people.length===active.length?'選択を解除':'利用中の全員を選択'}（{people.length} / {active.length}人）</button>
+        <label className={css.selectAll}>
+          <input type="checkbox" disabled={!active.length}
+            ref={node=>{if(node)node.indeterminate=people.length>0&&people.length<active.length;}}
+            checked={active.length>0&&people.length===active.length}
+            onChange={e=>select(e.target.checked?active.map(m=>m.id):[])}/>
+          <strong>全選択</strong>
+          <span aria-live="polite">{people.length} / {active.length}人を選択中</span>
+        </label>
+        <small>利用中の全員が対象です。自分と管理者も含みます。</small>
         <div className={css.list}>{active.map(m=><label key={m.id}>
           <input type="checkbox" checked={ids.includes(m.id)} onChange={e=>select(e.target.checked?[...ids,m.id]:ids.filter(id=>id!==m.id))}/>
           {m.nickname} #{m.code}{m.self?'（自分）':''}
