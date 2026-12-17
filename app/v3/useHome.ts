@@ -29,7 +29,7 @@ export default function useHome(client:SupabaseClient){
     const timer=setTimeout(()=>reactTo(undefined),1600);
     return ()=>clearTimeout(timer);
   },[reaction]);
-  const query=useCallback(async(action='view',version?:number,departure?:string)=>{
+  const query=useCallback(async(action='view',version?:number,departure?:string,automatic=false)=>{
     if(lock.current){if(action!=='view') setNotice('データを更新中です。もう一度押してください。');return;}
     lock.current=true;
     if(action!=='view')setBusy(true);
@@ -68,7 +68,7 @@ export default function useHome(client:SupabaseClient){
         if(action==='enter'&&data.rewards&&firstEntryToday(result.recent,result.version))
           setBonus(data.rewards);
       });
-      setNotice(action==='view'?'':action==='stay'?'在室を継続しました。':action==='correct'?'指定した時刻で退室を記録しました。':action==='enter'?'入室を記録しました。':action==='exit'?'退室を記録しました。':'テーマを保存しました。');
+      setNotice(automatic?'400m以上離れたため自動退室しました。時刻の修正は「記録」から行えます。':action==='view'?'':action==='stay'?'在室を継続しました。':action==='correct'?'指定した時刻で退室を記録しました。':action==='enter'?'入室を記録しました。':action==='exit'?'退室を記録しました。':'テーマを保存しました。');
     }catch{fail('通信が途切れました。打刻結果を確認してください。');}
     finally{lock.current=false;setBusy(false);}
   },[client]);

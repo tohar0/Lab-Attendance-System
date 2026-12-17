@@ -14,9 +14,9 @@ export default function CheckoutReview({arrival,now,due,away,busy,submit}:Props)
   const invalid=value && (jst(value)<=start||jst(value)>now);
   if(!due&&(!away||dismissed)&&!editing)return <button className={css.fixLink} onClick={()=>setEditing(true)}>退室を忘れた方はこちら</button>;
   return <section className={css.review} aria-label="退室の確認">
-    <h2 role="status">{editing?'実際に退室した時刻を入力':away?'キャンパスの外ですが、在室中になっています':'まだ研究室にいますか？'}</h2>
+    <h2 role="status">{editing?'実際に退室した時刻を入力':away?'200m以上離れました。もう退室しましたか？':'まだ研究室にいますか？'}</h2>
     <p>{local(start).replace('T',' ')} に入室 · {Math.floor((now-start)/3600000)}時間経過</p>
-    {editing?<form onSubmit={e=>{
+    {editing?<form data-checkout-edit onSubmit={e=>{
       e.preventDefault();
       if(value&&!invalid&&!busy)submit('correct',value+':00+09:00');
     }}>
@@ -33,7 +33,7 @@ export default function CheckoutReview({arrival,now,due,away,busy,submit}:Props)
     </form>:<>
       <p>すでに帰った場合は、実際に退室した時刻を記録できます。</p>
       <div>
-        <button disabled={busy} onClick={()=>due?submit('stay'):setDismissed(true)}>まだ在室中</button>
+        <button disabled={busy} onClick={()=>{if(due)submit('stay');else setDismissed(true);}}>まだ在室中</button>
         <button disabled={busy} onClick={()=>setEditing(true)}>退室時刻を修正</button>
       </div>
     </>}

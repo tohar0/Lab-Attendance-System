@@ -96,7 +96,7 @@ export default function Reminder({client}:{client:SupabaseClient}){
         {busy?'…':on?'オン':'オフ'}
       </button>
     </div>
-    <p className="mt-2">個人設定で選んだタイミングで、この端末に通知します。12時間後の通知には管理者の定期チェック設定が必要です。自動で退室にはなりません。</p>
+    <p className="mt-2">個人設定で選んだタイミングで、この端末に通知します。12時間後の通知には管理者の定期チェック設定が必要です。時間の通知だけで退室は記録されません。</p>
     {supported&&!busy&&(!ready||!key)&&<p className="mt-2 text-amber-800">サーバーの通知設定を確認できません。定期配信には管理者の設定が必要です。</p>}
     {supported&&<button type="button" className="mt-3 underline" disabled={busy} onClick={test}>この端末で通知をテスト</button>}
     <p role="status" className="mt-1 text-amber-800">{message}</p>
