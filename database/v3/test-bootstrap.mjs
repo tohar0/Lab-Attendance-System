@@ -207,6 +207,13 @@ async function inspect(fresh){
     const scheduleSql=await readFile(new URL('022_scheduled_delivery.sql',import.meta.url),'utf8');
     await db.exec(scheduleSql);
     await db.exec(scheduleSql);
+    const trio=await readFile(new URL('023_lab_trio.sql',import.meta.url),'utf8');
+    await db.exec(trio);
+    await db.exec(trio);
+    for(const id of [177,178,179]){
+      const [result]=await rows(`select las.member_awards('${member}',array[${id}],0,0,'{}') as awards`);
+      for(const name of ['主人公補正','豪運の持ち主'])assert(result.awards.some(a=>a.name===name));
+    }
     await asUser(member);
     await assert.rejects(rpc('las_scheduled()'),/admin_only/);
     const booking='00000000-0000-4000-8000-000000000050';
@@ -253,6 +260,14 @@ async function inspect(fresh){
       select 'month',date_trunc('month',now())-n*interval '1 month','${member}',600,(n+1)/2,0
       from generate_series(1,6) n on conflict(kind,since,member) do update set place=excluded.place;`);
     const html=await readFile(new URL('../../docs/catalog.html',import.meta.url),'utf8');
+    const gameSql=trio.split('function las.game_for')[1];
+    const pools=[...gameSql.matchAll(/(?:normal_pool constant int\[\] :=|then|else) array\[([\d,\s]+)\]/g)];
+    assert.equal(pools.length,5);
+    for(const [index,rank] of ['N','R','SR','SSR','UR'].entries()){
+      const ids=[...html.matchAll(/<article data-cat="(\w+)"[^\n]*?<small>ID (\d+)<\/small>/g)]
+        .filter(m=>m[1]===rank).map(m=>Number(m[2]));
+      assert.deepEqual(pools[index][1].split(',').map(Number),ids);
+    }
     const entries=[...html.matchAll(/<tr data-cat="([^"]+)"><td><b>No\.(\d+)<\/b><br>[^<]+<\/td><th>([^<]+)<\/th>/g)];
     const calendar=[...(await readFile(new URL('018_titles.sql',import.meta.url),'utf8')).matchAll(/'((?:out)?\d\d-?\d\d)',\d+\)/g)].map(m=>m[1]);
     const janEntry=async date=>db.exec(`insert into las.punches(user_id,entered,stamped)

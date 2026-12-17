@@ -5,7 +5,7 @@ returns jsonb language plpgsql stable set search_path='' set timezone='Asia/Toky
 declare
   awards jsonb;
   new_year_visit boolean;
-  species int := (select count(distinct x) from unnest(pulls) x where x between 1 and 119 and x<>6);
+  species int := (select count(distinct x) from unnest(pulls) x where x between 1 and 179 and x<>6);
   normal_pool constant int[] := array[1,2,3,26,27,28,29,30,31,46,47,48,49,50,51,55,56,57,58,59,
     60,61,62,63,64,65,66,67,68,69,85,86,87,88,89,90,91,92,93,94,110,111,112,113,114];
 begin
@@ -65,14 +65,21 @@ begin
     ('ロボット大百科','仲間を90種集める',species>=90,false,'図鑑',90),
     ('百機図鑑','仲間を100種集める',species>=100,false,'図鑑',100),
     ('殿堂の案内人','仲間を110種集める',species>=110,false,'図鑑',110),
-    ('収集の神','全118種集める',pulls @> array(select n from generate_series(1,119) as ids(n) where n <> 6),false,'図鑑',118),
+    ('収集の神','初期の118種をすべて集める',pulls @> array(select n from generate_series(1,119) as ids(n) where n <> 6),false,'図鑑',118),
+    ('図鑑第二巻','仲間を120種集める',species>=120,false,'図鑑',120),
+    ('研究室の顔なじみ','仲間を130種集める',species>=130,false,'図鑑',130),
+    ('百四十の出会い','仲間を140種集める',species>=140,false,'図鑑',140),
+    ('大所帯のまとめ役','仲間を150種集める',species>=150,false,'図鑑',150),
+    ('名札の達人','仲間を160種集める',species>=160,false,'図鑑',160),
+    ('大図鑑の監修者','仲間を170種集める',species>=170,false,'図鑑',170),
+    ('研究室オールスター','全178種集める',species>=178,false,'図鑑',178),
     ('同じものを見ていた','ふたりの視線の先に赤い箱',pulls @> array[10,11],true,'隠し',1),
     ('対話の達人','ふたりの吹き出しを集めよう',pulls @> array[18,19],true,'隠し',2),
     ('共著者','ふたりに届いた採択通知',pulls @> array[22,23],true,'隠し',3),
     ('バグ取り名人','エラーを見つけたふたり',pulls @> array[24,25],true,'隠し',4),
     ('またお前か','同じ顔が何度も…',(select count(*)>=5 from unnest(pulls) x group by x order by count(*) desc limit 1),true,'隠し',5),
-    ('主人公補正','最初の一手が伝説に',pulls[1] in (9,22,23,32,33,53,54),true,'隠し',6),
-    ('豪運の持ち主','最高レアの仲間を探せ',pulls && array[9,22,23,32,33,53,54],true,'隠し',7),
+    ('主人公補正','最初の一手が伝説に',pulls[1] in (9,22,23,32,33,53,54,177,178,179),true,'隠し',6),
+    ('豪運の持ち主','最高レアの仲間を探せ',pulls && array[9,22,23,32,33,53,54,177,178,179],true,'隠し',7),
     ('庶民の味方','いちばん身近な仲間たち',pulls @> normal_pool,true,'隠し',8),
     ('円周率','3.14159…',earned>=628,true,'隠し',9),
     ('Progress Not Found','進捗が見つかりません',earned>=808,true,'隠し',10),

@@ -3,6 +3,7 @@
 const req=require('module').createRequire(process.cwd()+'/package.json'),ts=req('typescript'),fs=require('fs'),React=req('react'),{renderToStaticMarkup}=req('react-dom/server'),assert=require('node:assert');
 require.extensions['.css']=m=>m.exports={};
 require.extensions['.tsx']=(m,p)=>m._compile(ts.transpileModule(fs.readFileSync(p,'utf8'),{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020,esModuleInterop:true}}).outputText,p);
+require.extensions['.ts']=require.extensions['.tsx'];
 const {Pixel,characters:c}=req('./app/Pixel.tsx'),ids=Object.keys(c).map(Number),sql=fs.readFileSync('database/v3/018_titles.sql','utf8'),rank=fs.readFileSync('database/v3/019_title_history.sql','utf8');
 const groups=['N','R','SR','SSR','UR'],colors=['#267653','#156caa','#8144b6','#a56207','#b63772'];
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;');
@@ -12,7 +13,7 @@ for(const r of groups)for(const id of ids.filter(i=>c[i].rank===r)){
 const x=c[id],svg=renderToStaticMarkup(React.createElement(Pixel,{id,size:115}),{identifierPrefix:'i'+id+'x'}).replace(/<image href="(\/lab\/[^"]+)"([^>]*)><\/image>/g,(_,url,attrs)=>{
 const k='pic'+url.replace(/\W/g,'');
 sources.set(k,url);
-if(!images.has(k))images.set(k,'<image id="'+k+'" href="data:image/'+(url.endsWith('svg')?'svg+xml':'png')+';base64,'+fs.readFileSync('public'+url).toString('base64')+'"'+attrs.replace(/ (x|y)="[^"]*"/g,'')+'/>');
+if(!images.has(k))images.set(k,'<image id="'+k+'" href="data:image/'+(url.endsWith('svg')?'svg+xml':url.split('.').pop())+';base64,'+fs.readFileSync('public'+url).toString('base64')+'"'+attrs.replace(/ (x|y)="[^"]*"/g,'')+'/>');
 return '<use href="#'+k+'"'+attrs+'/>';
 });
 cards+='<article data-cat="'+r+'" style="--tone:'+colors[groups.indexOf(r)]+'"><header><b>'+r+'</b><small>ID '+String(id).padStart(3,'0')+'</small></header>'+svg+'<h3>'+esc(x.name)+'</h3><p>'+esc(x.description)+'</p></article>';
@@ -33,7 +34,7 @@ aw.push(['ランキング','三強の一角','月間在室時間が2か月連続
 const normalCount=aw.length;
 for(const [,name,rule,num] of sql.matchAll(/\('([^']+)','[^']+',(.+),true,'隠し',(\d+)\)/g)){
 const pair=rule.match(/@> array\[(\d+),(\d+)\]/),hours=rule.match(/earned>=(\d+)/);
-const cond=pair?pair.slice(1).map(i=>'「'+c[i].name+'」').join('と')+'を両方集める':hours?'累計'+Number(hours[1])/2+'時間以上在室する':{'三が日の研究者':'1月1日〜3日のいずれか1日に入室する','またお前か':'同じキャラを累計5体以上獲得する（4凸以上）','主人公補正':'最初のガチャの1体目がUR','豪運の持ち主':'URを1体以上獲得する','庶民の味方':'Nのキャラ全'+ids.filter(i=>c[i].rank==='N').length+'種類を集める'}[name];
+const cond=pair?pair.slice(1).map(i=>'「'+c[i].name+'」').join('と')+'を両方集める':hours?'累計'+Number(hours[1])/2+'時間以上在室する':{'三が日の研究者':'1月1日〜3日のいずれか1日に入室する','またお前か':'同じキャラを累計5体以上獲得する（4凸以上）','主人公補正':'最初のガチャの1体目がUR','豪運の持ち主':'URを1体以上獲得する','庶民の味方':'初期のNキャラ45種（ID 119まで）をすべて集める'}[name];
 assert(cond);aw.push(['隠し',name,cond,+num]);
 }
 for(const [,name,k,num] of sql.matchAll(/\('([^']+)','[^']+','((?:out)?\d\d-?\d\d)',(\d+)\)/g)){
