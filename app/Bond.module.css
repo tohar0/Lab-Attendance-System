@@ -1,7 +1,36 @@
 .frame {display:inline-block;vertical-align:middle;flex-shrink:0}
-.frame[data-level="4"],.frame[data-level="5"] {filter:drop-shadow(0 0 4px #efb72a)}
-@media(prefers-reduced-motion:no-preference){
-  .frame:is([data-level="3"],[data-level="4"],[data-level="5"]) .orbit {animation:orbit 12s linear infinite}
-  .frame[data-level="5"] .orbit {animation-duration:6s}
+.frame:is([data-level="4"],[data-level="5"]) .art {
+  filter:drop-shadow(0 0 2px #fffa9c) drop-shadow(0 0 4px #f39809);
 }
+.spark {transform-origin:0 0}
+.comets {transform-origin:50px 50px}
+.sweep {opacity:0}
+@media(prefers-reduced-motion:no-preference){
+  .spark {animation:twinkle 2.7s ease-in-out infinite}
+  .dust {animation:rise 2.4s ease-in-out infinite}
+  .sweep {animation:shine 4.2s ease-in-out infinite}
+  .comets {animation:spin 6s linear infinite}
+  .frame:is([data-level="3"],[data-level="4"],[data-level="5"]) .orbit {animation:orbit 12s linear infinite}
+  .frame[data-level="5"] .comets {animation-duration:3.6s}
+  .frame[data-level="5"] .orbit {animation-duration:6s}
+  .frame[data-level="5"] .sweep {animation-duration:2.8s}
+}
+@keyframes twinkle {
+  0%,100% {transform:scale(.55) rotate(-12deg);opacity:.65}
+  18% {transform:scale(1.2) rotate(0);opacity:1}
+  40% {transform:scale(.4) rotate(14deg);opacity:.35}
+  60% {transform:scale(.85) rotate(3deg);opacity:.95}
+  80% {transform:scale(.28) rotate(-10deg);opacity:.2}
+}
+@keyframes rise {
+  0% {opacity:0;transform:translateY(3px) scale(.4)}
+  35% {opacity:1;transform:translate(2px,-6px) scale(1)}
+  100% {opacity:0;transform:translate(-2px,-28px) scale(.25)}
+}
+@keyframes shine {
+  0% {opacity:0;transform:translateX(-42px)}
+  6%,22% {opacity:.83}
+  30%,100% {opacity:0;transform:translateX(145px)}
+}
+@keyframes spin {to{transform:rotate(360deg)}}
 @keyframes orbit {to{stroke-dashoffset:-144}}

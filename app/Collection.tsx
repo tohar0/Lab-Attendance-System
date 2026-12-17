@@ -94,7 +94,7 @@ export default function Collection({ results, owned, select, busy, avatar }: Pro
         </div>
       </div>
       <p className="text-sm leading-relaxed mt-2">{c.description}</p>
-      {select&&<p className="my-2 text-xs">共通強化　{Math.min(5,owned[id]-1)}凸 / 5凸　・　1凸で光輪、3凸で回転、5凸で輝き</p>}
+      {select&&<p className="my-2 text-xs">共通強化　{Math.min(5,owned[id]-1)}凸 / 5凸　・　星のきらめき、3凸で流星、4凸で金の光、5凸で完凸バッジ</p>}
       {select && <button type="button" className="mt-2 w-full rounded-lg bg-emerald-800 text-white py-2 disabled:opacity-50"
         disabled={busy || !owned[id]} onClick={()=>select(avatar===id ? null : id)}>
         {!owned[id] ? '未入手' : avatar===id ? '相棒を外す' : '相棒に選ぶ'}
