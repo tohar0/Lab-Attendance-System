@@ -33,7 +33,7 @@ aw.push(['ランキング','三強の一角','月間在室時間が2か月連続
 const normalCount=aw.length;
 for(const [,name,rule,num] of sql.matchAll(/\('([^']+)','[^']+',(.+),true,'隠し',(\d+)\)/g)){
 const pair=rule.match(/@> array\[(\d+),(\d+)\]/),hours=rule.match(/earned>=(\d+)/);
-const cond=pair?pair.slice(1).map(i=>'「'+c[i].name+'」').join('と')+'を両方集める':hours?'累計'+Number(hours[1])/2+'時間以上在室する':{'またお前か':'同じキャラを累計5体以上獲得する（4凸以上）','主人公補正':'最初のガチャの1体目がUR','豪運の持ち主':'URを1体以上獲得する','庶民の味方':'Nのキャラ全'+ids.filter(i=>c[i].rank==='N').length+'種類を集める'}[name];
+const cond=pair?pair.slice(1).map(i=>'「'+c[i].name+'」').join('と')+'を両方集める':hours?'累計'+Number(hours[1])/2+'時間以上在室する':{'三が日の研究者':'1月1日〜3日のいずれか1日に入室する','またお前か':'同じキャラを累計5体以上獲得する（4凸以上）','主人公補正':'最初のガチャの1体目がUR','豪運の持ち主':'URを1体以上獲得する','庶民の味方':'Nのキャラ全'+ids.filter(i=>c[i].rank==='N').length+'種類を集める'}[name];
 assert(cond);aw.push(['隠し',name,cond,+num]);
 }
 for(const [,name,k,num] of sql.matchAll(/\('([^']+)','[^']+','((?:out)?\d\d-?\d\d)',(\d+)\)/g)){
@@ -58,7 +58,7 @@ const html=`<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="vie
 <main><header><small>LAS　 /　 Ver. ${version}</small><small>管理用・ネタバレあり</small></header><h1>相棒図鑑と称号一覧</h1>
 <nav><button aria-pressed="true">相棒 ${ids.length}</button><button aria-pressed="false">称号 ${aw.length}</button><input type="search" placeholder="名前・説明・入手条件を検索" aria-label="表示中の一覧を検索"></nav>
 <section><div class="chips">${chips(groups)}</div><output></output><div class="grid">${cards}</div></section>
-<section><h2>称号の入手条件</h2><p>通常${normalCount}種（ランキング含む）・隠し${aw.length-normalCount-limited.length}種・期間限定${limited.length}種。来室日数は退室まで完了した入室日を1日1回カウント。在室時間も退室済みの記録を合計します。研究納め・研究初めは入室時に判定します。日付と時刻は日本時間で、時刻は分単位です。</p><p>月間順位は確定済みの結果を使用します。期間限定称号は期限後も獲得履歴が残ります。</p><div class="chips">${chips(aw.map(a=>a[0]))}</div><output></output><table><thead><tr><th>番号・分類</th><th>称号</th><th>入手条件</th></tr></thead><tbody>${rows}</tbody></table></section></main>
+<section><h2>称号の入手条件</h2><p>通常${normalCount}種（ランキング含む）・隠し${aw.length-normalCount-limited.length}種・期間限定${limited.length}種。来室日数は退室まで完了した入室日を1日1回カウント。在室時間も退室済みの記録を合計します。研究納め・研究初め・三が日の研究者は入室時に判定します。日付と時刻は日本時間で、時刻は分単位です。</p><p>月間順位は確定済みの結果を使用します。期間限定称号は期限後も獲得履歴が残ります。</p><div class="chips">${chips(aw.map(a=>a[0]))}</div><output></output><table><thead><tr><th>番号・分類</th><th>称号</th><th>入手条件</th></tr></thead><tbody>${rows}</tbody></table></section></main>
 <script>
 const tabs=document.querySelectorAll('nav button'),panels=document.querySelectorAll('section'),q=document.querySelector('input');
 function filter(){for(const p of panels){const cat=p.querySelector('[aria-pressed=true]').textContent;let n=0;for(const el of p.querySelectorAll('[data-cat]')){el.hidden=(cat!=='すべて'&&cat!==el.dataset.cat)||!el.textContent.toLowerCase().includes(q.value.trim().toLowerCase());if(!el.hidden)n++}p.querySelector('output').textContent=n?n+'件を表示':'該当する項目はありません'}}

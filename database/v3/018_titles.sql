@@ -4,6 +4,7 @@ create or replace function las.member_awards(uid uuid, pulls int[], days int, ea
 returns jsonb language plpgsql stable set search_path='' set timezone='Asia/Tokyo' as $$
 declare
   awards jsonb;
+  new_year_visit boolean;
   species int := (select count(distinct x) from unnest(pulls) x where x between 1 and 119 and x<>6);
   normal_pool constant int[] := array[1,2,3,26,27,28,29,30,31,46,47,48,49,50,51,55,56,57,58,59,
     60,61,62,63,64,65,66,67,68,69,85,86,87,88,89,90,91,92,93,94,110,111,112,113,114];
@@ -13,6 +14,10 @@ begin
     into clues from (select stamped,entered from las.punches where user_id=uid and stamped<=now()
       order by stamped desc,entered desc,id desc limit 1) t where t.entered
       and to_char(t.stamped at time zone 'Asia/Tokyo','MM-DD') in ('12-31','01-01');
+  select exists(
+    select 1 from las.punches where user_id=uid and entered and stamped<=now()
+      and extract(doy from stamped at time zone 'Asia/Tokyo')<=3
+  ) into new_year_visit;
   with rules(label,hint,ok,hidden,category,goal) as (values
     ('はじめの一歩','初めて退室する',days>=1,false,'来室',1),
     ('三度目の入室','3日来室する',days>=3,false,'来室',3),
@@ -71,7 +76,8 @@ begin
     ('庶民の味方','いちばん身近な仲間たち',pulls @> normal_pool,true,'隠し',8),
     ('円周率','3.14159…',earned>=628,true,'隠し',9),
     ('Progress Not Found','進捗が見つかりません',earned>=808,true,'隠し',10),
-    ('大当たり','スリーセブンの時間',earned>=1554,true,'隠し',11)
+    ('大当たり','スリーセブンの時間',earned>=1554,true,'隠し',11),
+    ('三が日の研究者','年明けの3日間に研究室へ',new_year_visit,true,'隠し',34)
     ), calendar(label,hint,key,seq) as (values
     ('ラッキーセブン','朝の時計に二つの7','0707',12),
     ('末広がり','朝の時計に二つの8','0808',13),

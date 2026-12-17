@@ -255,6 +255,15 @@ async function inspect(fresh){
     const html=await readFile(new URL('../../docs/catalog.html',import.meta.url),'utf8');
     const entries=[...html.matchAll(/<tr data-cat="([^"]+)"><td><b>No\.(\d+)<\/b><br>[^<]+<\/td><th>([^<]+)<\/th>/g)];
     const calendar=[...(await readFile(new URL('018_titles.sql',import.meta.url),'utf8')).matchAll(/'((?:out)?\d\d-?\d\d)',\d+\)/g)].map(m=>m[1]);
+    const janEntry=async date=>db.exec(`insert into las.punches(user_id,entered,stamped)
+      values ('${member}',true,'${date}+09')`);
+    for(const day of [4,3,2,1]){
+      await db.exec(`delete from las.punches where user_id='${member}'`);
+      await janEntry('2020-01-0'+day+' 00:01');
+      const awarded=(await rows(`select las.member_awards('${member}','{}',0,0,'{}') as awards`))[0].awards;
+      assert.equal(awarded.some(a=>a.hiddenNo===34&&a.name==='三が日の研究者'),day<=3);
+      assert.equal(awarded.some(a=>a.hiddenNo===19&&a.name==='研究初め'),day===1);
+    }
     const catalogAwards=(await db.query(`select las.member_awards('${member}',array[9,1,1,1,1,1] ||
       array(select n from generate_series(1,400) n where n<>6),9999,99999,$1::text[]) as awards`,[calendar])).rows[0].awards;
     const sections=[catalogAwards.filter(a=>!a.hidden&&!a.ranking).concat(catalogAwards.filter(a=>a.ranking&&!a.limited)),
