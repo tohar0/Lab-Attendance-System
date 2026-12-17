@@ -113,17 +113,11 @@ const props = [
   <g key="snow"><circle fill="white" cy="6" r="11"/><circle fill="white" cy="-10" r="9"/><path d="M-10-2H10V3H-10ZM-5-11H-2M2-11H5"/></g>,
 ];
 
-export function RobotVariant({body,theme,color,name,size,rank}: {
-  body:number; theme:number; rank:string; color:string; name:string; size:number;
+export function RobotVariant({body,theme,color,name,size}: {
+  body:number; theme:number; color:string; name:string; size:number;
 }) {
   const [x,y] = anchors[body];
   return <svg role="img" aria-label={name} width={size} height={size} viewBox="0 0 100 100">
-    {rank==='SR' && <g fill="none" stroke="#9333ea" opacity=".6">
-      <circle cx="49" cy="51" r="40" strokeWidth="2" strokeDasharray="15 4"/>
-      <circle cx="49" cy="51" r="35"/>
-    </g>}
-    {rank!=='N' && <path fill={rank==='SR'?'#9333ea':'#0284c7'}
-      d="M83 10L86 19L93 22L86 25L83 34L80 25L73 22L80 19Z M11 34L13 40L18 42L13 44L11 50L9 44L4 42L9 40Z"/>}
     <ellipse cx="50" cy="91" rx="40" ry="6" fill={color} opacity=".23"/>
     <svg x="4" y={body===2 ? 8 : 17} width="82" height="82" overflow="hidden"
       viewBox={`${body%3*512} ${Math.floor(body/3)*512} 512 512`}>

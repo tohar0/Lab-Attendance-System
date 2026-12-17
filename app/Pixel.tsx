@@ -1,3 +1,4 @@
+import {useId} from 'react';
 import bond from './Bond.module.css';
 import { RobotVariant, robotSeries } from './RobotSeries';
 // Persistent IDs match lab_game. Replace a sprite with a local transparent PNG via image.
@@ -141,19 +142,42 @@ for (const {id,name,description,color,body,theme,rank} of robotSeries) {
 }
 
 export function Pixel({id,size=40,copies=1}:{id:number;size?:number;copies?:number}){
-  const rank=characters[id]?.rank;
+  const key='avatar-'+useId().replace(/:/g,'');
+  const c=characters[id];
+  if(!c)return null;
   const level=Math.min(5,Math.max(0,copies-1));
-  if(!level&&rank!=='SSR'&&rank!=='UR')return <Art id={id} size={size}/>;
-  return <span className={bond.frame} data-rank={rank} data-level={level} style={{width:size,height:size}}>
-    <Art id={id} size={size}/>
-    {level>0&&<i>✦{level}</i>}
-  </span>;
+  const rare=c.rank==='SSR'||c.rank==='UR';
+  const ink=c.rank==='UR'?'url(#'+key+'rim)':rare?'#e89a14':c.rank==='SR'?'#9333ea':c.rank==='R'?'#0284c7':'#459364';
+  return <svg className={bond.frame} role="img" aria-label={c.name+' '+c.rank+(level?' 強化'+level:'')}
+    data-rank={c.rank} data-level={level} width={size} height={size} viewBox="0 0 100 100">
+    {c.rank==='UR'&&<defs>
+      <linearGradient id={key+'rim'} x2="1" y2="1">
+        {['#fb4888','#ffb923','#34d399','#39c8ff','#8651f4','#ff54ad'].map((color,i)=>
+          <stop key={color} offset={i/5} stopColor={color}/>)}
+      </linearGradient>
+    </defs>}
+    <g aria-hidden="true" fill={ink}>
+      {(c.rank==='SR'||rare)&&<g fill="none" stroke={ink} opacity={rare?1:.6}>
+        <circle className={bond.orbit} cx="49" cy="51" r="40" strokeWidth={rare?3:2} strokeDasharray="15 4"/>
+        <circle cx="49" cy="51" r="35"/>
+        {rare&&<path d="M49 3 97 51 49 99 1 51Z" strokeWidth="1.5"/>}
+        {c.rank==='UR'&&<path d="M15 17H83V85H15Z" strokeWidth="2"/>}
+      </g>}
+      {c.rank!=='N'&&<path d="M83 10L86 19L93 22L86 25L83 34L80 25L73 22L80 19Z M11 34L13 40L18 42L13 44L11 50L9 44L4 42L9 40Z"/>}
+      {rare&&<path d="M15 4L18 13L25 16L18 19L15 28L12 19L5 16L12 13Z M88 66L90 73L96 75L90 77L88 84L86 77L80 75L86 73Z"/>}
+    </g>
+    <g aria-hidden="true"><Art id={id} size={100}/></g>
+    {level>0&&<g transform={size<60?'translate(57 0) scale(1.2)':'translate(64 1)'}>
+      <rect width="35" height="23" rx="9" fill="#103735" stroke="#fff" strokeWidth="1.5"/>
+      <text x="17.5" y="17" textAnchor="middle" fill="#ffdf80" fontSize="16" fontWeight="bold">✦{level}</text>
+    </g>}
+  </svg>;
 }
 
 function Art({ id, size = 40 }: { id: number; size?: number }) {
   const c = characters[id];
   if (!c) return null;
-  if (c.variant) return <RobotVariant {...c.variant} rank={c.rank} name={c.name} color={c.color} size={size}/>;
+  if (c.variant) return <RobotVariant {...c.variant} name={c.name} color={c.color} size={size}/>;
   if (c.sprite) {
     const { sheet, column, row } = c.sprite;
     const base = sheet === 'base';
@@ -170,9 +194,13 @@ function Art({ id, size = 40 }: { id: number; size?: number }) {
       <image href={`/lab/${sheet}.png`} width={wide || base ? 1774 : 1536} height={wide || base ? 887 : 1024}/>
     </svg>;
   }
-  if (c.image) return <span role="img" aria-label={c.name} style={{ width:size, height:size, display:'inline-block',
-    backgroundImage:'url('+c.image+')', backgroundRepeat:'no-repeat',
-    backgroundPosition:'center', backgroundSize:id===52 ? '125%' : id===54 ? '100%' : '110%' }} />;
+  if (c.image) {
+    const zoom=id===52?1.25:id===54?1:1.1;
+    const offset=(1-zoom)*size/2;
+    return <svg width={size} height={size} overflow="hidden">
+      <image href={c.image} x={offset} y={offset} width={size*zoom} height={size*zoom}/>
+    </svg>;
+  }
   const colors: Record<string,string> = { '#':'#172554', w:'#fff', p:'#fbbf24', c:c.color };
   return <svg width={size} height={size} viewBox="0 0 13 13" shapeRendering="crispEdges" role="img" aria-label={c.name}>
     {c.pixels.split('/').map((row,y) => [...row].map((cell,x) => colors[cell] &&
