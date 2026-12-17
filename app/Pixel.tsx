@@ -141,6 +141,10 @@ for (const {id,name,description,color,body,theme,rank} of robotSeries) {
   characters[id] = { name, description, rank, color, pixels:'', variant:{body,theme} };
 }
 
+// Keep highlights clear of the face and the upper-right level badge.
+const glints=[[17,19,1],[85,73,.85],[25,84,.58],[90,39,.6],[10,54,.72],
+  [54,89,.5],[39,10,.55],[73,55,.48],[36,68,.35],[68,84,.64]];
+
 export function Pixel({id,size=40,copies=1}:{id:number;size?:number;copies?:number}){
   const key='avatar-'+useId().replace(/:/g,'');
   const c=characters[id];
@@ -166,10 +170,59 @@ export function Pixel({id,size=40,copies=1}:{id:number;size?:number;copies?:numb
       {c.rank!=='N'&&<path d="M83 10L86 19L93 22L86 25L83 34L80 25L73 22L80 19Z M11 34L13 40L18 42L13 44L11 50L9 44L4 42L9 40Z"/>}
       {rare&&<path d="M15 4L18 13L25 16L18 19L15 28L12 19L5 16L12 13Z M88 66L90 73L96 75L90 77L88 84L86 77L80 75L86 73Z"/>}
     </g>
-    <g aria-hidden="true"><Art id={id} size={100}/></g>
+    {level>0&&<defs>
+      <radialGradient id={key+'glow'}>
+        <stop stopColor="#fff"/><stop offset=".17" stopColor="#fffbd4"/>
+        <stop offset=".42" stopColor="#ffcf32" stopOpacity=".8"/>
+        <stop offset="1" stopColor="#ff9200" stopOpacity="0"/>
+      </radialGradient>
+      <linearGradient id={key+'shine'}>
+        <stop stopColor="#ffca46" stopOpacity="0"/>
+        <stop offset=".36" stopColor="#fff6a6" stopOpacity=".45"/>
+        <stop offset=".52" stopColor="white" stopOpacity=".95"/>
+        <stop offset=".7" stopColor="#fff" stopOpacity=".12"/>
+        <stop offset=".83" stopColor="#fffef0" stopOpacity=".55"/>
+        <stop offset="1" stopColor="#ffce56" stopOpacity="0"/>
+      </linearGradient>
+      <mask id={key+'mask'} maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100" style={{maskType:'alpha'}}>
+        <use href={'#'+key+'art'}/>
+      </mask>
+      <g id={key+'star'}>
+        <circle r="16" fill={'url(#'+key+'glow)'}/>
+        <path d="M0-14Q1-1 11 0Q1 1 0 14Q-1 1-11 0Q-1-1 0-14" fill="white" stroke="#ed9900" strokeWidth=".65"/>
+        <path d="M-5-5L5 5M-5 5L5-5" stroke="#fffde0" strokeWidth="1"/>
+      </g>
+    </defs>}
+    {level>=3&&<g aria-hidden="true" className={bond.comets}>
+      {[0,180].map(angle=><g key={angle} transform={`rotate(${angle} 50 50)`}>
+        <path d="M5 50Q6 22 35 10L31 15Q10 26 5 50" fill="#ffbc20"/>
+        <path d="M7 42Q13 22 35 11" stroke="#fff9bd" strokeWidth="1.6" fill="none"/>
+        <use href={'#'+key+'star'} transform="translate(35 11) scale(.76)"/>
+      </g>)}
+    </g>}
+    <g aria-hidden="true" className={bond.art}><g id={key+'art'}><Art id={id} size={100}/></g></g>
+    {level>0&&<g aria-hidden="true" pointerEvents="none">
+      <g mask={'url(#'+key+'mask)'}>
+        <g transform="skewX(-22)">
+          <rect className={bond.sweep} y="0" width="40" height="100" fill={'url(#'+key+'shine)'}
+            style={{animationDelay:-(id%13)*.27+'s'}}/>
+        </g>
+      </g>
+      {glints.slice(0,level*2).map(([x,y,scale],i)=>
+        <g key={i} transform={`translate(${x} ${y}) scale(${scale})`}>
+          <use className={bond.spark} href={'#'+key+'star'} style={{animationDelay:-(i*.83+id*.31)%2.7+'s'}}/>
+        </g>)}
+      {Array.from({length:level*2},(_,i)=>
+        <g key={i} transform={`translate(${i%2?95-i*2:5+i*2} ${35+(i*29+id)%60})`}>
+          <g className={bond.dust} style={{animationDelay:-((i*.57+id*.13)%2.4)+'s'}}>
+            <circle r="5" fill={'url(#'+key+'glow)'}/>
+            <circle r="1.5" fill="#fff"/>
+          </g>
+        </g>)}
+    </g>}
     {level>0&&<g transform={size<60?'translate(57 0) scale(1.2)':'translate(64 1)'}>
-      <rect width="35" height="23" rx="9" fill="#103735" stroke="#fff" strokeWidth="1.5"/>
-      <text x="17.5" y="17" textAnchor="middle" fill="#ffdf80" fontSize="16" fontWeight="bold">✦{level}</text>
+      <rect width="35" height="23" rx="9" fill={level===5?'#803607':'#103735'} stroke={level===5?'#ffe578':'#fff'} strokeWidth="1.5"/>
+      <text x="17.5" y="17" textAnchor="middle" fill="#ffdf80" fontSize="16" fontWeight="bold">{level===5?'完凸':'✦'+level}</text>
     </g>}
   </svg>;
 }
