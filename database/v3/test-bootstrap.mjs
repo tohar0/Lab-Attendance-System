@@ -163,6 +163,73 @@ async function inspect(fresh){
     }
     await asUser(uid);
     assert.equal((await rpc('las_game()')).balance,adminBalance);
+    await db.exec('reset role');
+    const privacy=await readFile(new URL('021_admin_visibility.sql',import.meta.url),'utf8');
+    await db.exec(privacy);
+    await db.exec(privacy);
+    await db.exec(`insert into las.rank_results(kind,since,member,minutes,place,stones)
+      values ('month',date_trunc('month',now())-interval '1 month','${uid}',500,1,100);
+      set role authenticated;`);
+    assert.equal((await rpc('las_home()')).inside,true);
+    await asUser(member);
+    assert.deepEqual((await rpc('las_home()')).members,[]);
+    assert.deepEqual((await rpc('las_game()')).badges,[]);
+    assert.deepEqual((await rpc('las_directory()')).map(x=>x.self),[true]);
+    const past=await rpc("las_ranking('month',1)");
+    assert.deepEqual(past.rows.map(x=>x.place),[2]);
+    await db.exec(`reset role;
+      delete from las.punches;
+      insert into las.punches(user_id,entered,stamped) values
+      ('${uid}',true,now()-interval '4 hours'),('${member}',true,now()-interval '1 hour');`);
+    const visible=await rows("select member,place from las.rank_scores('week',current_date-1,current_date+1)");
+    assert.deepEqual(visible,[{member,place:1}]);
+    await db.exec('set role authenticated');
+    assert.deepEqual((await rpc('las_home()')).members,['研究員']);
+    assert.deepEqual((await rpc('las_game()')).badges.map(x=>x.nickname),['研究員']);
+    for(const period of ['week','month']){
+      assert((await rpc(`las_ranking('${period}')`)).rows.every(x=>x.self));
+    }
+    await db.exec('reset role');
+    const scheduleSql=await readFile(new URL('022_scheduled_delivery.sql',import.meta.url),'utf8');
+    await db.exec(scheduleSql);
+    await db.exec(scheduleSql);
+    await asUser(member);
+    await assert.rejects(rpc('las_scheduled()'),/admin_only/);
+    const booking='00000000-0000-4000-8000-000000000050';
+    const mail='00000000-0000-4000-8000-000000000051';
+    const cancelled='00000000-0000-4000-8000-000000000052';
+    const due=new Date(Date.now()+3600000).toISOString();
+    const book=`las_schedule(array['${member}'::uuid,'${uid}'::uuid],'${booking}',25,'private','scheduled','${due}')`;
+    await assert.rejects(rpc(book),/admin_only/);
+    await asUser(uid);
+    await assert.rejects(rpc(book.replace(due,'2000-01-01')),/invalid_schedule/);
+    assert.equal(await rpc(book),2);
+    assert.equal(await rpc(book),2);
+    await assert.rejects(rpc(book.replace('25,','26,')),/request_conflict/);
+    await rpc(book.replace(booking,cancelled));
+    await rpc(book.replace(booking,mail).replace('25,','null,'));
+    assert.equal((await rpc('las_scheduled()')).length,3);
+    await rpc(`las_cancel_schedule('${cancelled}')`);
+    assert.equal((await rpc('las_scheduled()')).length,2);
+    assert(!(await rpc('las_grant_history()')).some(x=>x.id===booking));
+    await asUser(member);
+    await assert.rejects(rpc(`las_cancel_schedule('${booking}')`),/admin_only/);
+    const oldBalance=(await rpc('las_game()')).balance;
+    assert(!(await rpc(`las_inbox('${booking}')`)).some(x=>x.body==='scheduled'));
+    assert.equal((await rpc('las_game()')).balance,oldBalance);
+    await db.exec("reset role; update las.delivery_schedule set due=now()-interval '1 second'; set role authenticated;");
+    const arrived=(await rpc('las_inbox()')).filter(x=>x.body==='scheduled');
+    assert.equal(arrived.length,2);
+    assert(arrived.some(x=>x.id===mail&&!x.amount));
+    assert(arrived.some(x=>x.id===booking&&x.pending));
+    assert(!JSON.stringify(arrived).includes('private'));
+    for(let i=0;i<2;i++)await rpc(`las_inbox('${booking}')`);
+    assert.equal((await rpc('las_game()')).balance,oldBalance+25);
+    await asUser(uid);
+    await assert.rejects(rpc(`las_cancel_schedule('${booking}')`),/schedule_closed/);
+    assert.equal((await rpc('las_scheduled()')).length,0);
+    assert((await rpc('las_grant_history()')).some(x=>x.id===booking));
+    assert((await rpc('las_inbox()')).some(x=>x.id===booking&&x.pending));
     return catalog;
   }finally{await db.close();}
 }

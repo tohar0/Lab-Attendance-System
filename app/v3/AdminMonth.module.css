@@ -46,3 +46,12 @@
 .history summary {cursor:pointer;font-weight:700}
 .history article {border-top:1px solid var(--rule);padding-top:8px;margin-top:12px}
 .history strong {display:block;color:var(--accent);margin:4px 0}
+.timing {width:100%;min-width:0}
+.timing legend {font-weight:700}
+.timing div {display:flex;gap:6px;margin:8px 0}
+.timing button[aria-pressed=true] {background:var(--button);color:var(--label);font-weight:700}
+.controls .timing input {width:100%;min-width:0;box-sizing:border-box;color:var(--ink)}
+.selectAll {display:flex;align-items:center;gap:10px;padding:12px;margin:16px 0 4px;border-radius:10px;background:var(--paper);border:1px solid var(--accent);cursor:pointer}
+.selectAll input {height:20px;width:20px;accent-color:var(--accent)}
+.selectAll span {margin-left:auto;font-size:13px;color:var(--accent);font-weight:700}
+.selectAll + small {display:block;margin:6px 0 10px}

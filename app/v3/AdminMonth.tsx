@@ -24,6 +24,56 @@ function exportMonth(month:string,members:Member[]){
   setTimeout(()=>URL.revokeObjectURL(link.href),30000);
 }
 
+type Booking={id:string;due:string;body:string;amount:number|null;actor:string;targets:string[];reason:string|null};
+function Scheduled({client,members}:{client:SupabaseClient;members:Member[]}){
+  const [items,set]=useState<Booking[]>();
+  const [error,say]=useState('');
+  const [confirm,ask]=useState('');
+  const [busy,wait]=useState(false);
+  const [open,show]=useState(false);
+  const [revision,refresh]=useState(0);
+  const names=new Map(members.map(m=>[m.id,m.nickname+' #'+m.code]));
+  useEffect(()=>{
+    if(!open)return;
+    let active=true;
+    const load=()=>{void client.rpc('las_scheduled').then(({data,error})=>{
+      if(!active)return;
+      if(error)say(error.code==='PGRST202'?'022_scheduled_delivery.sql を適用してください。':'予約を取得できませんでした。');
+      else set(data);
+    });};
+    load();
+    const timer=setInterval(load,30000);
+    return ()=>{active=false;clearInterval(timer);};
+  },[client,open,revision]);
+  async function cancel(id:string){
+    wait(true);say('');
+    try{
+      const {error}=await client.rpc('las_cancel_schedule',{token_id:id});
+      if(error)say(error.message==='schedule_closed'?'配布時刻を過ぎたか、取り消し済みです。':'取り消せませんでした。');
+      else set(old=>old?.filter(item=>item.id!==id));
+      ask('');refresh(n=>n+1);
+    }finally{wait(false);}
+  }
+  return <details className={css.history} onToggle={e=>{show(e.currentTarget.open);ask('');say('');set(undefined);}}>
+    <summary>配布・メールの予約一覧</summary>
+    {error&&<p role="alert">{error}</p>}
+    {!error&&!items&&<p>読み込み中…</p>}
+    {items?.length===0&&<p>予約はありません。</p>}
+    {items?.map(item=><article key={item.id}>
+      <strong>{local(Date.parse(item.due)).replace('T',' ')}（日本時間）</strong>
+      <b>{item.amount?'研究石 各'+item.amount+'個':'メール'} ・ {item.targets.length}人</b>
+      <p>{item.targets.map(id=>names.get(id)??'登録解除済み').join('、')}</p>
+      <p className="whitespace-pre-wrap">{item.body}</p>
+      {item.reason&&<p>管理用メモ　{item.reason}</p>}
+      <small>予約者　{names.get(item.actor)??'登録解除済み'}</small>
+      <div className={css.controls}>{confirm===item.id?<>
+        <button disabled={busy} onClick={()=>ask('')}>戻る</button>
+        <button disabled={busy} className={css.commit} onClick={()=>cancel(item.id)}>全員分の予約を取り消す</button>
+      </>:<button disabled={busy} onClick={()=>ask(item.id)}>予約の取り消し</button>}</div>
+    </article>)}
+  </details>;
+}
+
 type Grant={id:string;created:string;amount:number;reason:string|null;actor:string;targets:string[]};
 function GrantHistory({client,members}:{client:SupabaseClient;members:Member[]}){
   const [history,setHistory]=useState<Grant[]>();
@@ -114,6 +164,7 @@ export default function AdminMonth({client,now,back,refresh}:{refresh:()=>void;c
     <h2>研究室の管理画面</h2>
     {notice&&<p role="status">{notice}</p>}
     {report&&(members[0]?.id?<button className={css.bulk} onClick={()=>change('bulk')}>◆ 研究石の配布・メール送信</button>:<p>メンバー管理には 012_management.sql の適用が必要です。</p>)}
+    {report&&members[0]?.id&&<Scheduled client={client} members={members}/>}
     {report&&members[0]?.id&&<GrantHistory client={client} members={members}/>}
     {report&&<AdminGachaDemo/>}
     <div className={css.month}>
