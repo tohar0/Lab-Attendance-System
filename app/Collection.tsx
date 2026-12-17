@@ -75,7 +75,7 @@ export default function Collection({ results, owned, select, busy, avatar }: Pro
         return <button key={i} type="button" aria-pressed={index===i} aria-label={item.name+' '+item.rank}
           className={styles.tile} data-rank={item.rank} data-draw={drawing}
           style={{animationDelay:i*75+'ms'}} onClick={()=>setIndex(i)}>
-          <Pixel id={key} size={results ? 40 : rank==='UR' ? 90 : rank==='SSR' ? 74 : rank==='SR' ? 64 : rank==='R' ? 58 : 54}/>
+          <Pixel id={key} copies={owned[key]} size={results ? 40 : rank==='UR' ? 90 : rank==='SSR' ? 74 : rank==='SR' ? 64 : rank==='R' ? 58 : 54}/>
           <span className={styles.badge}>{item.rank}</span>
           {!results && <span className="text-[11px] leading-tight">{item.name}<br/>× {owned[key]}</span>}
         </button>;
@@ -86,7 +86,7 @@ export default function Collection({ results, owned, select, busy, avatar }: Pro
       {drawing && c.rank === 'SSR' && <div className={styles.rare}>✦　SSR 獲得　✦</div>}
       {drawing && c.rank === 'UR' && <SpecialReveal id={id}/> }
       <div className="flex items-center gap-3">
-        <div className="shrink-0"><Pixel id={id} size={76}/></div>
+        <div className="shrink-0"><Pixel id={id} copies={owned[id]} size={76}/></div>
         <div>
           <span className={styles.badge}>{c.rank}</span>
           <span className="ml-2 text-xs">No.{String(id).padStart(3,'0')}</span>
@@ -94,6 +94,7 @@ export default function Collection({ results, owned, select, busy, avatar }: Pro
         </div>
       </div>
       <p className="text-sm leading-relaxed mt-2">{c.description}</p>
+      {select&&<p className="my-2 text-xs">共通強化　{Math.min(5,owned[id]-1)}凸 / 5凸　・　1凸で光輪、3凸で回転、5凸で輝き</p>}
       {select && <button type="button" className="mt-2 w-full rounded-lg bg-emerald-800 text-white py-2 disabled:opacity-50"
         disabled={busy || !owned[id]} onClick={()=>select(avatar===id ? null : id)}>
         {!owned[id] ? '未入手' : avatar===id ? '相棒を外す' : '相棒に選ぶ'}

@@ -113,7 +113,7 @@ export default function AdminMonth({client,now,back,refresh}:{refresh:()=>void;c
     <button onClick={back}>← 設定へ</button>
     <h2>研究室の管理画面</h2>
     {notice&&<p role="status">{notice}</p>}
-    {report&&(members[0]?.id?<button className={css.bulk} onClick={()=>change('bulk')}>◆ 研究石の一括配布</button>:<p>メンバー管理には 012_management.sql の適用が必要です。</p>)}
+    {report&&(members[0]?.id?<button className={css.bulk} onClick={()=>change('bulk')}>◆ 研究石の配布・メール送信</button>:<p>メンバー管理には 012_management.sql の適用が必要です。</p>)}
     {report&&members[0]?.id&&<GrantHistory client={client} members={members}/>}
     {report&&<AdminGachaDemo/>}
     <div className={css.month}>

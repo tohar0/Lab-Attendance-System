@@ -21,7 +21,7 @@ async function inspect(fresh){
       for(const name of baseline)await db.exec(await readFile(new URL(name,import.meta.url),'utf8'));
     }
     const rows=async query=>(await db.query(query)).rows;
-    for(const file of ['014_personal.sql','015_ranking.sql']){
+    for(const file of ['014_personal.sql','015_ranking.sql','016_community.sql','017_member_stats.sql','018_titles.sql','019_title_history.sql']){
       await db.exec(await readFile(new URL(file,import.meta.url),'utf8'));
     }
     // Check effective privileges, including those inherited through PUBLIC.
@@ -65,6 +65,104 @@ async function inspect(fresh){
     const profile=(await rows('select public.las_me() as profile'))[0].profile;
     assert.equal(profile.nickname,'研究員');
     assert.equal(profile.is_admin,false);
+    const asUser=async id=>db.exec(`reset role;
+      create or replace function auth.uid() returns uuid language sql as $$select '${id}'::uuid$$;
+      set role authenticated;`);
+    const rpc=async expr=>(await rows('select public.'+expr+' as result'))[0].result;
+    const grant=`las_send(array['${member}'::uuid],'00000000-0000-4000-8000-000000000013',10,'private','gift')`;
+    await assert.rejects(rpc(grant),/admin_only/);
+    await asUser(uid);
+    assert.equal(await rpc(grant),1);
+    assert.equal(await rpc(grant),1);
+    await assert.rejects(rpc(grant.replace('gift','other')),/request_conflict/);
+    assert.equal(await rpc(`las_send(array['${member}'::uuid],gen_random_uuid(),null,null,'mail')`),1);
+    assert.deepEqual(await rpc('las_inbox()'),[]);
+    await asUser(member);
+    const inbox=await rpc('las_inbox()');
+    assert.equal(inbox.length,2);
+    assert(!JSON.stringify(inbox).includes('private'));
+    const gift=inbox.find(x=>x.amount===10);
+    assert.equal(gift.body,'gift');
+    assert.equal(gift.read,false);
+    assert((await rpc(`las_inbox('${gift.id}')`)).find(x=>x.id===gift.id).read);
+    const beforeReplay=await rpc('las_inbox()');
+    await db.exec('reset role');
+    await db.exec(await readFile(new URL('016_community.sql',import.meta.url),'utf8'));
+    await db.exec('set role authenticated');
+    assert.deepEqual(await rpc('las_inbox()'),beforeReplay);
+    await db.exec('reset role');
+    await db.exec(await readFile(new URL('017_member_stats.sql',import.meta.url),'utf8'));
+    await db.exec(await readFile(new URL('018_titles.sql',import.meta.url),'utf8'));
+    await db.exec(await readFile(new URL('019_title_history.sql',import.meta.url),'utf8'));
+    await db.exec(await readFile(new URL('020_claim_gifts.sql',import.meta.url),'utf8'));
+    const titles=async (days,earned,pulls)=>(await rows(`select las.member_awards('${member}',${pulls},${days},${earned},'{}') as a`))[0].a.filter(a=>!a.hidden&&!a.ranking);
+    const all=await titles(200,2000,"array(select n from generate_series(1,300) n where n<>6) || array[1]");
+    assert.equal(new Set(all.filter(a=>a.unlocked).map(a=>a.name)).size,35);
+    const sample=await titles(3,9,"array_fill(1,array[10])");
+    assert.deepEqual(sample.filter(a=>a.unlocked).map(a=>a.name).sort(),['はじめの一歩','三度目の入室','観察開始','運試し','抽選入門'].sort());
+    await db.exec('set role authenticated');
+    const game=await rpc('las_game()');
+    assert.equal(game.balance,10);
+    assert.deepEqual(game.milestones,[4,8,12]);
+    assert(game.awards.every(x=>!x.hidden||x.unlocked));
+    const directory=await rpc('las_directory()');
+    assert.equal(directory.length,2);
+    const me=directory.find(m=>m.self);
+    assert.equal(me.titles,game.awards.filter(a=>a.unlocked).length);
+    assert.deepEqual([me.week,me.previous,me.month,me.total,me.weekDays],[0,0,0,0,0]);
+    assert(!JSON.stringify(directory).includes('@'));
+    assert.equal(directory.filter(m=>m.self).length,1);
+    for(const [hours,bonus] of [[3,0],[4,5],[8,15],[12,30]]){
+      await db.exec(`reset role;set timezone='Asia/Tokyo';
+        delete from las.punches where user_id='${member}';
+        insert into las.punches(user_id,entered,stamped) values
+        ('${member}',true,current_date-interval '1 day'),
+        ('${member}',false,current_date-interval '1 day'+interval '${hours} hours');
+        set role authenticated;`);
+      assert.equal((await rpc('las_game()')).balance,10+5+2*hours+bonus);
+    }
+    await db.exec(`reset role;
+      delete from las.punches where user_id='${member}';
+      insert into las.punches(user_id,entered,stamped) values
+        ('${member}',true,date_trunc('week',now())-interval '1 hour'),
+        ('${member}',false,least(now(),date_trunc('week',now())+interval '30 minutes'));
+      set role authenticated;`);
+    const stats=(await rpc('las_directory()')).find(m=>m.self);
+    assert.equal(stats.previous,60);
+    assert.equal(stats.total,60+stats.week);
+    assert(stats.week<=30);
+    assert.equal(stats.titles,(await rpc('las_game()')).awards.filter(a=>a.unlocked).length);
+    assert(stats.titles>=1);
+    await db.exec(`reset role;
+      insert into las.rank_periods(kind,since)
+      select 'month',date_trunc('month',now())-n*interval '1 month' from generate_series(1,3) n;
+      insert into las.rank_results(kind,since,member,minutes,place,stones)
+      select kind,since,'${member}',300,case when since=date_trunc('month',now())-interval '1 month' then 2 else 1 end,0
+      from las.rank_periods where kind='month';
+      set role authenticated;`);
+    const history=(await rpc('las_game()')).awards;
+    const expired=history.find(a=>a.name==='研究室の主');
+    assert.equal(expired.wins,2);
+    assert.equal(expired.unlocked,false);
+    assert.equal((await rpc('las_directory()')).find(m=>m.self).titles,history.filter(a=>a.unlocked||a.wins).length);
+    await assert.rejects(rpc("las_game('equip',null,'研究室の主')"),/locked/);
+    for(const name of ['研究の開拓者','絶対王者']){
+      assert.equal((await rpc(`las_game('equip',null,'${name}')`)).title,name);
+    }
+    await asUser(uid);
+    const adminBalance=(await rpc('las_game()')).balance;
+    await rpc(`las_send(array['${member}'::uuid,'${uid}'::uuid],gen_random_uuid(),20,null,'claim')`);
+    const pending=(await rpc('las_inbox()')).find(x=>x.pending);
+    assert.equal((await rpc('las_game()')).balance,adminBalance);
+    await asUser(member);
+    const beforeClaim=(await rpc('las_game()')).balance;
+    assert.equal((await rpc('las_inbox()')).find(x=>x.id===gift.id).pending,false);
+    for(let i=0;i<2;i++){
+      assert.equal((await rpc(`las_inbox('${pending.id}')`)).find(x=>x.id===pending.id).pending,false);
+      assert.equal((await rpc('las_game()')).balance,beforeClaim+20);
+    }
+    await asUser(uid);
+    assert.equal((await rpc('las_game()')).balance,adminBalance);
     return catalog;
   }finally{await db.close();}
 }
