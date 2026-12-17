@@ -31,3 +31,14 @@ assert.equal(todayMinutes(active,jst('2027-01-01T00:00')),0);
 assert.equal(todayMinutes(active,jst('2027-01-01T00:05')),5);
 assert.equal(todayMinutes({...active,inside:false},jst('2027-01-01T00:05')),0);
 console.log('Year boundaries and active visit clock passed');
+
+import {homePeriod} from '../app/v3/homePeriod.ts';
+for (const [hour,before,after] of [
+  ['00','night','midnight'], ['05','midnight','dawn'], ['08','dawn','day'],
+  ['16','day','sunset'], ['18','sunset','night']
+]) {
+  const boundary=Date.parse('2027-01-01T'+hour+':00:00+09:00');
+  assert.equal(homePeriod(boundary-1),before);
+  assert.equal(homePeriod(boundary),after);
+}
+console.log('Home background changes at all five JST boundaries passed');

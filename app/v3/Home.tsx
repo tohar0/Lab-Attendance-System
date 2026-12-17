@@ -1,3 +1,4 @@
+import {homePeriod} from './homePeriod';
 import {Directory,Inbox} from './Community';
 import {version} from './version';
 import useHome,{type Theme} from './useHome';
@@ -61,7 +62,7 @@ export default function Home({rename,admin,userId,client,nickname,children}:{ren
   const badges=game?.badges;
   const matched=badges?.length===members.length&&badges.every((b,i)=>b.nickname===members[i]);
   const today=now?snapshot?.recent.filter(r=>local(Date.parse(r.stamped)).slice(0,10)===local(now).slice(0,10)).slice(0,4):[];
-  return <main lang="ja" className={css.canvas} data-theme={theme}>
+  return <main lang="ja" className={css.canvas} data-theme={theme} data-period={now===undefined?undefined:homePeriod(now)}>
     <section className={css.panel}>
       <header className={css.header}><b className={css.brand}>LAS</b>
         {game&&tab!==3&&<button className={css.stones} onClick={()=>setTab(3)}>◆ 研究石 {game.balance}</button>}<span>{now?date.format(now):'—'}</span>
@@ -143,6 +144,7 @@ export default function Home({rename,admin,userId,client,nickname,children}:{ren
         {admin&&<button className={css.admin} onClick={()=>setTab(5)}>研究室の管理画面 <span>月間集計・CSV　→</span></button>}
         <Personal client={client} rename={name=>{rename(name);void query();}}/>
         <h2>ホームのテーマ</h2>
+        <p className="mb-2 text-sm">日本時間に合わせて、窓の景色が朝焼け・昼・夕焼け・夜・深夜に変わります。</p>
 
         {(Object.keys(themes) as Theme[]).map(t=><button type="button" key={t} data-theme={t}
           className={css.option} aria-pressed={theme===t} disabled={busy}
