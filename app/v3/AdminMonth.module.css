@@ -46,3 +46,8 @@
 .history summary {cursor:pointer;font-weight:700}
 .history article {border-top:1px solid var(--rule);padding-top:8px;margin-top:12px}
 .history strong {display:block;color:var(--accent);margin:4px 0}
+.timing {width:100%;min-width:0}
+.timing legend {font-weight:700}
+.timing div {display:flex;gap:6px;margin:8px 0}
+.timing button[aria-pressed=true] {background:var(--button);color:var(--label);font-weight:700}
+.controls .timing input {width:100%;min-width:0;box-sizing:border-box;color:var(--ink)}
