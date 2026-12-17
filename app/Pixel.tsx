@@ -1,3 +1,4 @@
+import bond from './Bond.module.css';
 import { RobotVariant, robotSeries } from './RobotSeries';
 // Persistent IDs match lab_game. Replace a sprite with a local transparent PNG via image.
 type Character = { variant?: { body:number; theme:number }; name: string; description: string; rank: string; color: string; pixels: string; image?: string; sprite?: { sheet: string; column: number; row: number } };
@@ -139,7 +140,17 @@ for (const {id,name,description,color,body,theme,rank} of robotSeries) {
   characters[id] = { name, description, rank, color, pixels:'', variant:{body,theme} };
 }
 
-export function Pixel({ id, size = 40 }: { id: number; size?: number }) {
+export function Pixel({id,size=40,copies=1}:{id:number;size?:number;copies?:number}){
+  const rank=characters[id]?.rank;
+  const level=Math.min(5,Math.max(0,copies-1));
+  if(!level&&rank!=='SSR'&&rank!=='UR')return <Art id={id} size={size}/>;
+  return <span className={bond.frame} data-rank={rank} data-level={level} style={{width:size,height:size}}>
+    <Art id={id} size={size}/>
+    {level>0&&<i>✦{level}</i>}
+  </span>;
+}
+
+function Art({ id, size = 40 }: { id: number; size?: number }) {
   const c = characters[id];
   if (!c) return null;
   if (c.variant) return <RobotVariant {...c.variant} rank={c.rank} name={c.name} color={c.color} size={size}/>;

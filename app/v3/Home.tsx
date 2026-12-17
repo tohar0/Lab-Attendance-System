@@ -1,3 +1,4 @@
+import {Directory,Inbox} from './Community';
 import {version} from './version';
 import useHome,{type Theme} from './useHome';
 import Guide from './Guide';
@@ -64,6 +65,7 @@ export default function Home({rename,admin,userId,client,nickname,children}:{ren
         <button onClick={()=>void query()}>再確認</button>
       </div>}
       {bonus&&<LoginBonus reward={bonus} close={closeBonus}/>}
+      {tab===1&&<Ranking client={client}/>}
       {tab<2 && <div className={tab===0?css.dashboard:undefined}>
         {tab===0 && <div className={css.primary}>
           <div className={css.scene}>
@@ -74,7 +76,7 @@ export default function Home({rename,admin,userId,client,nickname,children}:{ren
               <strong>{now?clock.format(now):'--:--'}</strong>
               <span>{snapshot?.last?(inside?'入室 ':'退室 ')+clock.format(Date.parse(snapshot.last)):'打刻なし'}</span>
             </div>
-            <div className={css.robot} data-motion={reaction} aria-hidden>{game?.avatar?<Pixel id={game.avatar} size={128}/>:
+            <div className={css.robot} data-motion={reaction} aria-hidden>{game?.avatar?<Pixel id={game.avatar} copies={game.owned[game.avatar]} size={128}/>:
               <svg viewBox="0 0 32 32" fill="#113949" shapeRendering="crispEdges">
                 <path d="M14 2h4v4h-1v3h9v3h3v4h2v7h-3v3h-5v4h-6v-4h-2v4H9v-4H4v-3H1v-7h2v-4h3V9h9V6h-1z"/>
                 <path fill="#effff8" d="M7 11h18v2h2v11H5V13h2z"/>
@@ -98,6 +100,7 @@ export default function Home({rename,admin,userId,client,nickname,children}:{ren
           </div>
         </div>}
         <div className={css.side}>
+        {tab===0&&<Inbox client={client} refresh={()=>void query()}/>}
         <section className={css.section}>
           <h2>在室メンバー <span className={css.count}>{snapshot?members.length+'人':'—'}</span></h2>
           {snapshot&&!members.length && <p>現在、在室中のメンバーはいません。</p>}
@@ -117,7 +120,7 @@ export default function Home({rename,admin,userId,client,nickname,children}:{ren
         </section>}
         </div>
       </div>}
-      {tab===1&&<Ranking client={client}/>}
+      {tab===1&&<Directory client={client}/>}
       {tab===2&&<div className={personal.tabs}>
         <button aria-pressed={!yearly} onClick={()=>setYearly(false)}>月間記録</button>
         <button aria-pressed={yearly} onClick={()=>setYearly(true)}>年間レポート</button>

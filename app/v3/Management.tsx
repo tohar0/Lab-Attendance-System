@@ -4,10 +4,10 @@ import type {SupabaseClient} from '@supabase/supabase-js';
 import css from './AdminMonth.module.css';
 
 export type Member={id:string;self:boolean;suspended:boolean;nickname:string;code:string;is_admin:boolean;inside:boolean;seconds:number;days:number};
-const questions={promote:'管理者権限を付与しますか？',demote:'管理者権限を解除しますか？',suspend:'利用を停止しますか？',restore:'利用を再開しますか？',grant:'この内容で配布しますか？'};
-const actions={promote:'管理者にする',demote:'管理者権限を解除',suspend:'利用を停止',restore:'利用を再開',grant:'研究石を配布'};
+const questions={mail:'メールを送信しますか？',promote:'管理者権限を付与しますか？',demote:'管理者権限を解除しますか？',suspend:'利用を停止しますか？',restore:'利用を再開しますか？',grant:'この内容で配布しますか？'};
+const actions={mail:'メール送信',promote:'管理者にする',demote:'管理者権限を解除',suspend:'利用を停止',restore:'利用を再開',grant:'研究石を配布'};
 type Action=keyof typeof actions;
-type Pending={op:Action;people:Member[];key:string;amount:number|null;reason:string};
+type Pending={op:Action;people:Member[];body:string;key:string;amount:number|null;reason:string};
 const errors:Record<string,string>={
   reason_too_long:'配布理由は200文字以内で入力してください。',
   ...accessErrors,state_changed:'対象者の状態が変わりました。再度確認してください。',
@@ -22,6 +22,7 @@ export default function Management({client,members,person,close,updated,openReco
   const active=members.filter(m=>!m.suspended);
   const [ids,select]=useState<string[]>([]);
   const [amount,setAmount]=useState('');
+  const [body,setBody]=useState('');
   const [reason,setReason]=useState('');
   const [pending,setPending]=useState<Pending>();
   const [busy,setBusy]=useState(false);
@@ -31,7 +32,7 @@ export default function Management({client,members,person,close,updated,openReco
   const valid=people.length>0&&/^\d+$/.test(amount)&&Number(amount)>0&&Number(amount)<=2147483647;
   function prepare(op:Action){
     say('');
-    setPending({op,people,reason:reason.trim(),key:crypto.randomUUID(),amount:op==='grant'?Number(amount):null});
+    setPending({op,people,body:body.trim(),reason:reason.trim(),key:crypto.randomUUID(),amount:op==='grant'?Number(amount):null});
   }
   async function submit(){
     if(!pending||lock.current)return;
@@ -39,26 +40,28 @@ export default function Management({client,members,person,close,updated,openReco
     try{
       const {op,key,people,amount}=pending;
       const args={targets:people.map(m=>m.id),request_id:key,quantity:amount};
-      const {error}=op==='grant'&&pending.reason
-        ?await client.rpc('las_grant_stones',{...args,reason:pending.reason})
+      const {error}=(op==='grant'||op==='mail')
+        ?await client.rpc('las_send',{...args,reason:op==='grant'?pending.reason:null,body:pending.body})
         :await client.rpc('las_manage',{operation:op,...args});
       if(error){
-        if(error.code==='PGRST202'){say('理由付き配布には 013_grant_reason.sql の適用が必要です。');return;}
+        if(error.message==='invalid_message'){say('空白以外の本文を500文字以内で入力してください。');return;}
+        if(error.code==='PGRST202'){say('配布とメール送信には 016_community.sql の適用が必要です。');return;}
         say(errors[error.message]??'結果を確認できませんでした。このまま再試行すると同じ操作として処理されます。');
         return;
       }
-      updated(op==='grant'?people.length+'人に研究石を各'+amount+'個配布しました。':people[0].nickname+' の設定を更新しました。');
+      updated(op==='mail'?people.length+'人に送信しました。':op==='grant'?people.length+'人に研究石を各'+amount+'個配布しました。':people[0].nickname+' の設定を更新しました。');
     }finally{lock.current=false;setBusy(false);}
   }
   return <section className={css.manage}>
     <div className={css.toolbar}>
-      <strong>{person?person.nickname+' #'+person.code:'研究石の一括配布'}</strong>
+      <strong>{person?person.nickname+' #'+person.code:'配布・メール'}</strong>
       <button type="button" disabled={busy} onClick={close}>閉じる</button>
     </div>
     {pending?<div role="group" aria-label="操作の確認">
       <h3>{questions[pending.op]}</h3>
       <p>{pending.people.map(m=>m.nickname+' #'+m.code).join('、')}</p>
       {pending.amount!==null&&<p><b>{pending.people.length}人 × ◆{pending.amount}個</b>　合計 ◆{pending.amount*pending.people.length}個</p>}
+      {pending.body&&<p className="whitespace-pre-wrap break-all">受取人に表示　{pending.body}</p>}
       {pending.op==='grant'&&<p className={css.reason}>配布理由　{pending.reason||'未記入'}</p>}
       {pending.op==='suspend'&&<p>打刻や閲覧を停止し、通知登録を解除します。記録・所持品は残ります。</p>}
       {pending.op==='promote'&&<p>全員の打刻修正・権限変更・研究石配布が可能になります。</p>}
@@ -83,10 +86,14 @@ export default function Management({client,members,person,close,updated,openReco
       </>}
       {!person?.suspended&&<div className={css.controls}>
         <label>1人あたりの研究石<input inputMode="numeric" placeholder="個数" value={amount} onChange={e=>setAmount(e.target.value)}/></label>
-        <label className={css.reasonField}>配布理由（任意）
+        <label className={css.reasonField}>管理用メモ（非公開）
           <textarea rows={2} maxLength={200} placeholder="例　オープンキャンパスの運営協力" value={reason} onChange={e=>setReason(e.target.value)}/>
           <small>管理者のみ閲覧できます　{reason.length}/200</small>
         </label>
+        <label className={css.reasonField}>受取人へのメッセージ
+          <textarea rows={3} maxLength={500} value={body} onChange={e=>setBody(e.target.value)} placeholder="ギフトに添える文、またはアプリ内メール本文"/>
+        </label>
+        <button disabled={!people.length||!body.trim()} onClick={()=>prepare('mail')}>メールのみ送信（確認）</button>
         <button className={css.commit} disabled={!valid} onClick={()=>prepare('grant')}>配布内容を確認</button>
       </div>}
     </>}

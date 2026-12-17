@@ -1,0 +1,18 @@
+.frame{position:relative;display:inline-grid;place-items:center;isolation:isolate;flex-shrink:0;vertical-align:middle;--halo:#0ea896}
+.frame>*{width:100%;height:100%}
+.frame[data-rank=SSR]{--halo:#e8a122}
+.frame[data-rank=UR]{--halo:#b451df}
+.frame:before,.frame:after{content:'';pointer-events:none;position:absolute;inset:2%;border-radius:50%;border:2px solid var(--halo)}
+.frame:before{z-index:-1;background:radial-gradient(circle,#fff0 28%,color-mix(in srgb,var(--halo) 25%,transparent) 72%,transparent);box-shadow:0 0 9px color-mix(in srgb,var(--halo) 55%,transparent)}
+.frame:after{border-width:1px;inset:0;border-style:dashed}
+.frame[data-rank=UR]:after{border-width:3px;border-style:double;box-shadow:0 0 7px #70dcfc}
+.frame[data-level="0"]:not([data-rank=SSR],[data-rank=UR]):before,.frame[data-level="0"]:not([data-rank=SSR],[data-rank=UR]):after{display:none}
+.frame[data-level="2"]:before,.frame[data-level="3"]:before{border:4px double var(--halo)}
+.frame[data-level="4"]:before,.frame[data-level="5"]:before{box-shadow:0 0 10px #efb72a,inset 0 0 8px #ffda63}
+.frame i{position:absolute;right:-2%;top:0;width:auto;height:auto;background:#103735;color:#ffdf80;border-radius:8px;font:700 10px/1.5 sans-serif;padding:0 3px;z-index:1}
+@media(prefers-reduced-motion:no-preference){
+.frame[data-level="3"]:after,.frame[data-level="4"]:after,.frame[data-level="5"]:after{animation:orbit 12s linear infinite}
+.frame[data-level="5"]:before{animation:pulse 1.8s ease-in-out infinite alternate}
+}
+@keyframes orbit{to{transform:rotate(360deg)}}
+@keyframes pulse{to{box-shadow:0 0 14px #ffba24,inset 0 0 12px #ffdc7e}}

@@ -6,11 +6,15 @@
 
 | 環境 | 手順 |
 |---|---|
-| 014まで適用済み | 015_ranking.sql を一度実行する。 |
-| 013まで適用済み | 014_personal.sql → 015_ranking.sql の順に実行する。 |
-| 012まで適用済み | 013_grant_reason.sql → 014_personal.sql → 015_ranking.sql の順に実行する。 |
+| 018まで適用済み | 019_title_history.sql を実行する。|
+| 017まで適用済み | 018_titles.sql → 019_title_history.sql を実行する。|
+| 016まで適用済み | 017_member_stats.sql → 018_titles.sql → 019_title_history.sql を実行する。|
+| 015まで適用済み | 016_community.sql の後に 017_member_stats.sql → 018_titles.sql → 019_title_history.sql を実行する。|
+| 014まで適用済み | 015_ranking.sql → 016_community.sql → 017_member_stats.sql → 018_titles.sql → 019_title_history.sql の順に実行する。 |
+| 013まで適用済み | 014_personal.sql → 015_ranking.sql → 016_community.sql → 017_member_stats.sql → 018_titles.sql → 019_title_history.sql の順に実行する。 |
+| 012まで適用済み | 013_grant_reason.sql → 014_personal.sql → 015_ranking.sql → 016_community.sql → 017_member_stats.sql → 018_titles.sql → 019_title_history.sql の順に実行する。 |
 | その他の既存環境 | 最後に適用した番号を確認し、未適用分のみ番号順に実行する。 |
-| 新規の空のSupabaseプロジェクト | bootstrap_013.sql を全文1回実行し、その後 014_personal.sql → 015_ranking.sql を適用する。 |
+| 新規の空のSupabaseプロジェクト | bootstrap_013.sql を全文1回実行し、その後 014_personal.sql → 015_ranking.sql → 016_community.sql → 017_member_stats.sql → 018_titles.sql → 019_title_history.sql を適用する。 |
 
 010_checkout_schedule.sql はどの環境でも任意。通知用の本番設定が完了した後に「退室確認と時刻修正」の手順に沿って設定する。
 初期構築用SQLは001〜009・011〜013を1つのトランザクションにまとめている。las スキーマが既にある場合は開始時に中止する。エラー時に既存スキーマを削除しない。
@@ -130,3 +134,7 @@ CSVは検索条件によらず選択月の全員分を出力する。番号は�
 - ローカルでは npm run env:v3 で接続先と公開キー、npm run env:v3 -- --push で通知設定も確認する。.env.local と .env.push.local の値は表示しない。Vercel の設定はローカルと別に管理する。
 - Vercel 上の環境変数だけを検査する場合は node scripts/check-v3-env.mjs --push をその環境で実行する。通知を使わないプレビューでは --push を省く。値の存在確認だけではメール配信・通知の成功は保証できない。
 - 2端末で同じメンバーのホームを開き、片方で入室し、もう片方で古い状態から入室を押す。最新状態が表示され、履歴が1件だけ増えたことを確認する。退室も同様に確認する。テスト用アカウントを使用する。
+
+## 3.1.0
+
+016 は 015 適用済みの環境で実行する。旧配布理由は管理者専用のまま。新しい配布では受取人への本文だけが受信箱に残る。研究石は配布時に自動加算され、既読にしても増えない。日次ボーナスは過去の打刻を含め、4・8・12時間で累計5・15・30個に再計算する。相棒の強化は既存の所有数から算出する。

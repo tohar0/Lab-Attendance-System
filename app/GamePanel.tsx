@@ -9,20 +9,20 @@ import { characters, Pixel } from './Pixel';
 export type Game = {
   badges?: {nickname:string;avatar:number|null;title:string|null}[];
   avatar: number | null; title: string | null; count: number; balance: number; minutes: number;
-  tickets?: number;
+  tickets?: number; milestones?:number[];
   rewards?: {
     days: number; streak: number; longest: number; todayMinutes: number;
     login: number; extra: number; daily: number; todayTickets: number;
   };
   results: number[]; owned: Record<number,number>;
-  awards: { name: string | null; unlocked: boolean; hidden: boolean; limited?:boolean; ranking?:boolean; hint: string }[];
+  awards: { name: string | null; unlocked: boolean; hidden: boolean; limited?:boolean; wins?:number|null; ranking?:boolean; category?:string; hint: string }[];
 };
 const tabs = ['ガチャ','図鑑','実績'] as const;
 const button = 'rounded-xl px-3 py-2 bg-emerald-700 text-white font-bold disabled:opacity-40 cursor-pointer';
 
-function RewardSummary({ rewards: r, tickets = 0 }: Pick<Game, 'rewards'|'tickets'>) {
+function RewardSummary({ rewards: r, tickets = 0, milestones=[5,10,15] }: Pick<Game, 'rewards'|'tickets'|'milestones'>) {
   if (!r) return null;
-  const next = [5,10,15].find(hours => hours*60 > r.todayMinutes);
+  const next = milestones.find(hours => hours*60 > r.todayMinutes);
   const remaining = next ? next*60-r.todayMinutes : 0;
   return <div className="rounded-xl border border-emerald-100 bg-emerald-50 p-3 space-y-2 text-xs">
     <div className="flex flex-wrap justify-between gap-1 text-emerald-900">
@@ -30,9 +30,9 @@ function RewardSummary({ rewards: r, tickets = 0 }: Pick<Game, 'rewards'|'ticket
     </div>
     <p>今日の在室　{Math.floor(r.todayMinutes/60)}時間{r.todayMinutes%60}分（退室済み）</p>
     <div className="flex gap-1">
-      {[5,10,15].map(h=><span key={h} className={'flex-1 text-center rounded py-1 '+(
+      {milestones.map((h,i)=><span key={h} className={'flex-1 text-center rounded py-1 '+(
         r.todayMinutes>=60*h?'bg-emerald-800 text-white':'bg-white text-slate-600'
-      )}>{r.todayMinutes>=60*h?'✓ ':''}{h}h ◆{h}</span>)}
+      )}>{r.todayMinutes>=60*h?'✓ ':''}{h}h ◆{(i+1)*5}</span>)}
     </div>
     <p>{next ? '次のボーナスまであと'+Math.floor(remaining/60)+'時間'+remaining%60+'分' : '本日の在室ボーナスをすべて獲得しました'}</p>
     <details>
@@ -98,6 +98,7 @@ export default function GamePanel({ player,client,onUpdate }: {
   const [loadError,setLoadError] = useState('');
   const [game, setGame] = useState<Game>();
   const [tab, setTab] = useState<typeof tabs[number]|undefined>(legacy?undefined:'ガチャ');
+  const [category,filterTitles]=useState('すべて');
   const [pin, setPin] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -129,7 +130,20 @@ export default function GamePanel({ player,client,onUpdate }: {
   }
   const unlocked = game.awards.filter(a=>a.unlocked);
   const changed = avatar !== game.avatar || title !== game.title;
-  const hidden = game.awards.filter(a=>a.hidden);
+  const earned = (a:Game['awards'][number])=>a.unlocked||(a.limited&&(a.wins??0)>0);
+  const collected = game.awards.filter(earned);
+  const normal = [...game.awards.filter(a=>!a.hidden&&!a.ranking&&!a.limited),
+    ...game.awards.filter(a=>a.ranking&&!a.limited&&!a.hidden)];
+  const limited = game.awards.filter(a=>a.limited);
+  const hidden = unlocked.filter(a=>a.hidden);
+  function numberLabel(a:Game['awards'][number]){
+    if(a.hidden)return '隠し No.'+(hidden.indexOf(a)+1);
+    if(a.limited)return '期間限定 No.'+(limited.indexOf(a)+1);
+    return 'No.'+(normal.indexOf(a)+1);
+  }
+  const group=(a:Game['awards'][number])=>a.hidden?'隠し':a.limited?'期間限定':a.ranking?'ランキング':a.category??'通常';
+  const groups=['すべて',...new Set(normal.map(group)),'隠し',...(limited.length?['期間限定']:[])];
+  const visible=(a:Game['awards'][number])=>category==='すべて'||group(a)===category;
   async function submit(operation: 'single'|'ten'|'ticket'|'equip') {
     if (!game || busy || show) return;
     setBusy(true);
@@ -157,7 +171,7 @@ export default function GamePanel({ player,client,onUpdate }: {
 
   return <section className="rounded-2xl bg-white border border-emerald-100 overflow-hidden shadow-sm text-sm text-slate-700">
     <div className="flex gap-3 items-center p-4 bg-emerald-950 text-white">
-      <div className="bg-emerald-100 rounded-xl">{avatar ? <Pixel id={avatar} size={64}/> :
+      <div className="bg-emerald-100 rounded-xl">{avatar ? <Pixel id={avatar} copies={game.owned[avatar]} size={64}/> :
         <span className="grid size-16 place-items-center text-3xl text-emerald-400">?</span>}</div>
       <div className="flex-1">
         <p className="text-amber-300 text-xs font-bold">{unlocked.some(a=>a.name===title) && title || '称号未設定'}</p>
@@ -179,7 +193,7 @@ export default function GamePanel({ player,client,onUpdate }: {
         </div>
         {!game.results.length && <LabStandby/>}
         {game.results.length>0 && <Collection key={game.count} results={game.results} owned={game.owned} busy={busy} avatar={avatar}/>}
-        <RewardSummary rewards={game.rewards} tickets={game.tickets}/>
+        <RewardSummary milestones={game.milestones} rewards={game.rewards} tickets={game.tickets}/>
         <p>在室30分で研究石1個。退室後に反映します。</p>
         <p className="text-xs">次の1個まであと{30-game.minutes}分 ・ 累計{game.count}回</p>
         {game.balance<0 && <p>打刻修正で使用済みの石が獲得数を超えています。次回獲得分から精算します。</p>}
@@ -188,15 +202,24 @@ export default function GamePanel({ player,client,onUpdate }: {
       </> : tab==='図鑑' ? <>
         <Collection owned={game.owned} busy={busy} avatar={avatar} select={setAvatar}/>
       </> : <>
-        <p>解除 {unlocked.length}/{game.awards.length}　隠し実績 {hidden.filter(a=>a.unlocked).length}/{hidden.length}</p>
-        <div className="max-h-72 overflow-auto space-y-1">
-          {!unlocked.length && <p className="py-4 text-center">獲得した称号がここに並びます</p>}
-          {unlocked.map(a=><button key={a.name} disabled={busy}
+        <p className="font-bold">獲得称号 {collected.length}種類</p>
+        <p>通常称号 {normal.filter(a=>a.unlocked).length}/{normal.length}　隠し {hidden.length}種類{limited.length>0&&<>　期間限定 {limited.filter(earned).length}/{limited.length}</>}</p>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="称号の種類">
+          {groups.map(c=><button key={c} aria-pressed={category===c} onClick={()=>filterTitles(c)}
+            className="rounded-full bg-slate-100 px-3 py-2 text-xs font-bold aria-pressed:bg-emerald-800 aria-pressed:text-white">{c}</button>)}
+        </div>
+        <div key={category} className="max-h-72 overflow-auto space-y-1">
+          {category==='隠し'&&!hidden.length&&<p className="rounded-lg bg-slate-50 p-4 text-center text-sm">隠し称号を獲得すると、ここに表示されます。</p>}
+          {[...normal,...hidden,...limited].filter(visible).map(a=>earned(a)?<button key={a.name} disabled={busy||!a.unlocked}
             aria-pressed={!!a.name && title===a.name} onClick={()=>setTitle(a.name)}
             className="w-full rounded-lg text-left p-2 bg-slate-50 aria-pressed:bg-emerald-100 disabled:text-slate-400">
-            <b>✓ {a.name}</b>
-            <p className="text-xs">{a.ranking?(a.limited?'🏆 今月限定　':'🏅 永久称号　'):a.hidden?'隠し実績　':''}{a.hint}</p>
-          </button>)}
+            <b>✓ {numberLabel(a)}　{a.name}</b>
+            {a.limited&&<p className="text-xs font-bold">獲得 {a.wins??1}回 ・ {a.unlocked?'今月末まで装備可能':'期限切れ（装備不可）'}</p>}
+            <p className="text-xs">{a.hint}</p>
+          </button>:<details key={numberLabel(a)} className="rounded-lg bg-slate-50 p-3">
+            <summary className="cursor-pointer font-bold">{numberLabel(a)}　？</summary>
+            <p className="mt-2">{a.hint}</p>
+          </details>)}
         </div>
         {title && <button disabled={busy} onClick={()=>setTitle(null)}>称号を外す</button>}
       </>}
