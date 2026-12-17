@@ -11,7 +11,7 @@ import AdminMonth from './AdminMonth';
 import CheckoutReview from './CheckoutReview';
 import Records from './Records';
 import useCampus from './useCampus';
-import {suggestion} from './campus';
+import {canEnter} from './campus';
 import Reminder from './Reminder';
 import {InstallGuide} from './Install';
 import GamePanel from '../GamePanel';
@@ -46,8 +46,16 @@ export default function Home({rename,admin,userId,client,nickname,children}:{ren
   }
   const theme=snapshot?.theme??preview;
   const inside=snapshot?.inside;
-  const campus=useCampus(userId);
-  const advice=suggestion(campus.zone,inside);
+  const campus=useCampus(inside?snapshot?.version:undefined,v=>{
+    if(!busy&&inside&&snapshot?.version===v&&!connectionError)void query('exit',v,undefined,true);
+  });
+  const locating=!inside&&campus.zone==='checking';
+  async function punch(){
+    if(!snapshot||busy||connectionError)return;
+    if(snapshot.inside)return query('exit',snapshot.version);
+    setNotice('');
+    if(await campus.locate())await query('enter',snapshot.version);
+  }
   const minutes=snapshot&&now?todayMinutes(snapshot,now):0;
   const members=snapshot?.members??[];
   const badges=game?.badges;
@@ -60,6 +68,8 @@ export default function Home({rename,admin,userId,client,nickname,children}:{ren
         <Guide userId={userId} first={!!snapshot&&!snapshot.recent.length&&tab===0}/>
       </header>
       <div className={css.content}>
+      {inside&&campus.zone==='away'&&<p role="alert" className={css.advice} data-exit="true">400m以上離れています。30秒以上あけて再確認し、範囲外なら強制退室します。</p>}
+      {inside&&campus.zone!=='away'&&!canEnter(campus.zone)&&campus.message&&<p role="alert" className={css.advice}>{campus.message} 退室は手動で記録できます。</p>}
       {connectionError&&<div className={css.error} role="alert">
         <span>{connectionError}{snapshot&&' 最終更新 '+clock.format(Date.parse(snapshot.now))}</span>
         <button onClick={()=>void query()}>再確認</button>
@@ -85,13 +95,14 @@ export default function Home({rename,admin,userId,client,nickname,children}:{ren
           </div>
           <div className={css.actions}>
             {notice&&<p className={css.notice} role="status">{notice}</p>}
-            {!connectionError&&inside&&snapshot?.last&&now&&snapshot.review!==undefined&&
+            {!connectionError&&inside&&campus.zone!=='away'&&snapshot?.last&&now&&snapshot.review!==undefined&&
               <CheckoutReview key={snapshot.version} arrival={snapshot.last} now={now} busy={busy}
-                away={campus.zone==='away'} due={!!snapshot.review} submit={(choice,time)=>query(choice,snapshot.version,time)}/>}
-            {!connectionError&&advice&&(!inside||snapshot?.review===undefined)&&<p role="status" className={css.advice} data-exit={inside}>{advice}</p>}
-            <button className={css.punch} disabled={busy||!snapshot||!!connectionError} data-inside={!!inside}
-              onClick={()=>query(inside?'exit':'enter',snapshot?.version)}>
-              {connectionError?'接続を確認してください':!snapshot?'在室状況を確認中…':busy?'記録中…':inside?'退室する ↗':'入室する →'}
+                away={campus.zone==='warning'} due={!!snapshot.review} submit={(choice,time)=>query(choice,snapshot.version,time)}/>}
+            {!inside&&<p role="status" className={css.advice}>{campus.zone==='away'?'400m以上離れているため入室できません。範囲内で再度お試しください。':
+              campus.message||'入室には位置情報が必要です。判定中心から400m以上で強制退室します。'}</p>}
+            <button className={css.punch} disabled={busy||locating||!snapshot||!!connectionError} data-inside={!!inside}
+              onClick={punch}>
+              {connectionError?'接続を確認してください':!snapshot?'在室状況を確認中…':locating?'現在地を確認中…':busy?'記録中…':inside?'退室する ↗':'入室する →'}
             </button>
           </div>
           <div className={css.stats}>
@@ -120,7 +131,7 @@ export default function Home({rename,admin,userId,client,nickname,children}:{ren
         </section>}
         </div>
       </div>}
-      {tab===1&&<Directory client={client}/>}
+      {tab===1&&<Directory client={client}/> }
       {tab===2&&<div className={personal.tabs}>
         <button aria-pressed={!yearly} onClick={()=>setYearly(false)}>月間記録</button>
         <button aria-pressed={yearly} onClick={()=>setYearly(true)}>年間レポート</button>
@@ -139,19 +150,16 @@ export default function Home({rename,admin,userId,client,nickname,children}:{ren
           <span className={css.thumb}/><b>{t}　{themes[t]}</b>{theme===t&&<span>✓</span>}
         </button>)}
         <section className="mt-5 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-950">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="font-bold">位置情報で打刻を提案</h3>
-            <button role="switch" aria-checked={campus.enabled} aria-label="位置情報で打刻を提案"
-              onClick={campus.toggle} className="rounded-full px-4 py-2 font-bold bg-slate-200 aria-checked:bg-emerald-800 aria-checked:text-white">
-              {campus.enabled?'オン':'オフ'}
-            </button>
-          </div>
-          <p className="mt-2">起動時・画面に戻ったときと、表示中は約2分ごとに生田キャンパス付近（半径約450m）かを端末内で判定します。位置情報はLASに送信・保存しません。画面を閉じている間は測位しません。打刻はボタンで確定します。</p>
-          {campus.enabled&&<div className="mt-3 border-t border-emerald-900/10 pt-3">
+          <h3 className="font-bold">位置情報で入退室を確認</h3>
+          <p className="mt-2">生田キャンパスの判定中心から400m未満で入室できます。200m以上で退室をお知らせし、400m以上を30秒以上あけて2回確認すると強制退室します。</p>
+          <p className="mt-2">在室中はLASを表示している間のみ測位します。位置情報は端末内で判定し、送信・保存しません。精度が±100mを超える場合は判定を保留します。打刻の修正は「記録」から行えます。</p>
+          <div className="mt-3 border-t border-emerald-900/10 pt-3">
+            <button onClick={campus.notify} className="mb-2 underline">距離通知を許可・テスト</button>
+            <p role="status">{campus.feedback}</p>
             <p role="status">{campus.message}</p>
             {campus.detail&&<p className="mt-1 text-xs">{campus.detail}</p>}
             <button className="mt-2 underline" disabled={campus.zone==='checking'} onClick={campus.locate}>現在地を再確認</button>
-          </div>}
+          </div>
         </section>
         <Reminder client={client}/>
         <InstallGuide/>
