@@ -97,7 +97,21 @@ async function inspect(fresh){
     await db.exec(await readFile(new URL('020_claim_gifts.sql',import.meta.url),'utf8'));
     const titles=async (days,earned,pulls)=>(await rows(`select las.member_awards('${member}',${pulls},${days},${earned},'{}') as a`))[0].a.filter(a=>!a.hidden&&!a.ranking);
     const all=await titles(200,2000,"array(select n from generate_series(1,300) n where n<>6) || array[1]");
-    assert.equal(new Set(all.filter(a=>a.unlocked).map(a=>a.name)).size,35);
+    assert.equal(new Set(all.filter(a=>a.unlocked).map(a=>a.name)).size,all.length);
+    for(let h=100;h<=1000;h+=100){
+      const hit=async units=>(await titles(0,units,"'{}'")).some(a=>a.hint==='累計'+h+'時間在室する'&&a.unlocked);
+      assert(await hit(2*h));assert(!await hit(2*h-1));
+    }
+    for(let n=20;n<=110;n+=10){
+      const hit=async count=>(await titles(0,0,`array(select n from generate_series(1,${count+1}) n where n<>6)`)).some(a=>a.hint==='仲間を'+n+'種集める'&&a.unlocked);
+      assert(await hit(n));assert(!await hit(n-1));
+    }
+    for(const [date,label] of [['12-31','研究納め'],['01-01','研究初め']]){
+      await db.exec(`insert into las.punches(user_id,entered,stamped) values ('${member}',true,'2020-${date} 00:01+09');`);
+      const awards=(await rows(`select las.member_awards('${member}','{}',0,0,'{}') as a`))[0].a;
+      assert(awards.some(a=>a.name===label&&a.hidden&&a.unlocked));
+      await db.exec(`delete from las.punches where user_id='${member}';`);
+    }
     const sample=await titles(3,9,"array_fill(1,array[10])");
     assert.deepEqual(sample.filter(a=>a.unlocked).map(a=>a.name).sort(),['はじめの一歩','三度目の入室','観察開始','運試し','抽選入門'].sort());
     await db.exec('set role authenticated');
@@ -230,6 +244,22 @@ async function inspect(fresh){
     assert.equal((await rpc('las_scheduled()')).length,0);
     assert((await rpc('las_grant_history()')).some(x=>x.id===booking));
     assert((await rpc('las_inbox()')).some(x=>x.id===booking&&x.pending));
+    // Compare the in-app order with the generated catalog on a disposable database.
+    await db.exec(`reset role;
+      insert into las.rank_periods(kind,since)
+      select 'month',date_trunc('month',now())-n*interval '1 month' from generate_series(1,6) n
+      on conflict do nothing;
+      insert into las.rank_results(kind,since,member,minutes,place,stones)
+      select 'month',date_trunc('month',now())-n*interval '1 month','${member}',600,(n+1)/2,0
+      from generate_series(1,6) n on conflict(kind,since,member) do update set place=excluded.place;`);
+    const html=await readFile(new URL('../../docs/catalog.html',import.meta.url),'utf8');
+    const entries=[...html.matchAll(/<tr data-cat="([^"]+)"><td><b>No\.(\d+)<\/b><br>[^<]+<\/td><th>([^<]+)<\/th>/g)];
+    const calendar=[...(await readFile(new URL('018_titles.sql',import.meta.url),'utf8')).matchAll(/'((?:out)?\d\d-?\d\d)',\d+\)/g)].map(m=>m[1]);
+    const catalogAwards=(await db.query(`select las.member_awards('${member}',array[9,1,1,1,1,1] ||
+      array(select n from generate_series(1,400) n where n<>6),9999,99999,$1::text[]) as awards`,[calendar])).rows[0].awards;
+    const sections=[catalogAwards.filter(a=>!a.hidden&&!a.ranking).concat(catalogAwards.filter(a=>a.ranking&&!a.limited)),
+      catalogAwards.filter(a=>a.hidden),catalogAwards.filter(a=>a.limited)];
+    assert.deepEqual(entries.map(m=>[Number(m[2]),m[3]]),sections.flatMap(group=>group.map((a,i)=>[a.hiddenNo??i+1,a.name])));
     return catalog;
   }finally{await db.close();}
 }

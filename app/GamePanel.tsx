@@ -15,7 +15,7 @@ export type Game = {
     login: number; extra: number; daily: number; todayTickets: number;
   };
   results: number[]; owned: Record<number,number>;
-  awards: { name: string | null; unlocked: boolean; hidden: boolean; limited?:boolean; wins?:number|null; ranking?:boolean; category?:string; hint: string }[];
+  awards: { name: string | null; unlocked: boolean; hidden: boolean; hiddenNo?:number|null; limited?:boolean; wins?:number|null; ranking?:boolean; category?:string; hint: string }[];
 };
 const tabs = ['ガチャ','図鑑','実績'] as const;
 const button = 'rounded-xl px-3 py-2 bg-emerald-700 text-white font-bold disabled:opacity-40 cursor-pointer';
@@ -137,7 +137,7 @@ export default function GamePanel({ player,client,onUpdate }: {
   const limited = game.awards.filter(a=>a.limited);
   const hidden = unlocked.filter(a=>a.hidden);
   function numberLabel(a:Game['awards'][number]){
-    if(a.hidden)return '隠し No.'+(hidden.indexOf(a)+1);
+    if(a.hidden)return '隠し No.'+(a.hiddenNo??hidden.indexOf(a)+1);
     if(a.limited)return '期間限定 No.'+(limited.indexOf(a)+1);
     return 'No.'+(normal.indexOf(a)+1);
   }

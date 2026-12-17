@@ -34,3 +34,11 @@
 - **Ver 2.1**: ユーザが自らの打刻情報の修正、削除の実施が可能なシステムを実装。
 - **Ver 2.1.1**: ユーザが自らの打刻情報の修正システムのバグ修正、打刻日時の変更も加えて可能に。
 
+
+## 相棒・称号一覧（管理用）
+
+リポジトリを取得して [docs/catalog.html](docs/catalog.html) をブラウザで開く。画像は public/lab を参照する。隠し称号の答えを含むので配布範囲に注意。
+
+- `npm run catalog` または `npm run dev` の起動時に再生成。単体で持ち出せる docs/LAS_catalog.html は Git 管理外。
+- キャラは app/Pixel.tsx と app/RobotSeries.tsx、称号は database/v3/018_titles.sql と 019_title_history.sql が元データ。通常はカテゴリと達成条件の順、隠しは個別の固定番号、期間限定は月間順位の順。新しい隠し判定の説明は scripts/build-catalog.cjs にも追加する。
+- 変更時は `npm run catalog`、`npm run check:v3` の順に実行し、生成した docs/catalog.html を一緒にコミットする。テストでは称号名と番号をDBの結果と照合する。
