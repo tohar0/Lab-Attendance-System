@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Standalone copy with embedded images, rebuilt by npm run catalog
+/docs/LAS_catalog.html

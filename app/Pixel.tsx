@@ -1,3 +1,4 @@
+import { labTrio } from './LabTrio';
 import {useId} from 'react';
 import bond from './Bond.module.css';
 import { RobotVariant, robotSeries } from './RobotSeries';
@@ -141,6 +142,15 @@ for (const {id,name,description,color,body,theme,rank} of robotSeries) {
   characters[id] = { name, description, rank, color, pixels:'', variant:{body,theme} };
 }
 
+labTrio.forEach(([rank, ...entries], row) => {
+  entries.forEach(([name, description], column) => {
+    characters[120 + row * 3 + column] = {
+      name, description, rank, color:'', pixels:'',
+      sprite:{sheet:'trio'+Math.floor(row/5), row:row%5, column}
+    };
+  });
+});
+
 // Keep highlights clear of the face and the upper-right level badge.
 const glints=[[17,19,1],[85,73,.85],[25,84,.58],[90,39,.6],[10,54,.72],
   [54,89,.5],[39,10,.55],[73,55,.48],[36,68,.35],[68,84,.64]];
@@ -233,6 +243,10 @@ function Art({ id, size = 40 }: { id: number; size?: number }) {
   if (c.variant) return <RobotVariant {...c.variant} name={c.name} color={c.color} size={size}/>;
   if (c.sprite) {
     const { sheet, column, row } = c.sprite;
+    if (sheet.startsWith('trio')) return <svg role="img" aria-label={c.name} width={size} height={size}
+      viewBox={`${column*256} ${row*256} 256 256`} overflow="hidden">
+      <image href={`/lab/${sheet}.webp`} width={768} height={1280}/>
+    </svg>;
     const base = sheet === 'base';
     const wide = sheet === 'research' || sheet === 'hri';
     const edge = base ? 887 : wide ? 443.5 : 512;
