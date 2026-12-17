@@ -94,6 +94,7 @@ async function inspect(fresh){
     await db.exec(await readFile(new URL('017_member_stats.sql',import.meta.url),'utf8'));
     await db.exec(await readFile(new URL('018_titles.sql',import.meta.url),'utf8'));
     await db.exec(await readFile(new URL('019_title_history.sql',import.meta.url),'utf8'));
+    await db.exec(await readFile(new URL('020_claim_gifts.sql',import.meta.url),'utf8'));
     const titles=async (days,earned,pulls)=>(await rows(`select las.member_awards('${member}',${pulls},${days},${earned},'{}') as a`))[0].a.filter(a=>!a.hidden&&!a.ranking);
     const all=await titles(200,2000,"array(select n from generate_series(1,300) n where n<>6) || array[1]");
     assert.equal(new Set(all.filter(a=>a.unlocked).map(a=>a.name)).size,35);
@@ -148,6 +149,20 @@ async function inspect(fresh){
     for(const name of ['研究の開拓者','絶対王者']){
       assert.equal((await rpc(`las_game('equip',null,'${name}')`)).title,name);
     }
+    await asUser(uid);
+    const adminBalance=(await rpc('las_game()')).balance;
+    await rpc(`las_send(array['${member}'::uuid,'${uid}'::uuid],gen_random_uuid(),20,null,'claim')`);
+    const pending=(await rpc('las_inbox()')).find(x=>x.pending);
+    assert.equal((await rpc('las_game()')).balance,adminBalance);
+    await asUser(member);
+    const beforeClaim=(await rpc('las_game()')).balance;
+    assert.equal((await rpc('las_inbox()')).find(x=>x.id===gift.id).pending,false);
+    for(let i=0;i<2;i++){
+      assert.equal((await rpc(`las_inbox('${pending.id}')`)).find(x=>x.id===pending.id).pending,false);
+      assert.equal((await rpc('las_game()')).balance,beforeClaim+20);
+    }
+    await asUser(uid);
+    assert.equal((await rpc('las_game()')).balance,adminBalance);
     return catalog;
   }finally{await db.close();}
 }

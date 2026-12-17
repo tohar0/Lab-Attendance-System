@@ -5,7 +5,7 @@ import css from './Community.module.css';
 import {local} from './recordDays';
 
 type Member={nickname:string;self:boolean;avatar:number|null;title:string|null;copies:number;collection:number;titles?:number;week:number;previous:number;month:number;total:number;weekDays:number};
-type Letter={id:string;amount:number|null;created:string;body:string;read:boolean};
+type Letter={id:string;amount:number|null;created:string;body:string;read:boolean;pending?:boolean};
 const duration=(n:number)=>Math.floor(n/60)+'時間'+String(n%60).padStart(2,'0')+'分';
 const card='rounded-2xl border border-emerald-900/10 bg-white p-4 text-sm text-slate-800 shadow-sm';
 
@@ -61,6 +61,8 @@ export function Inbox({client,refresh}:{client:SupabaseClient;refresh:()=>void})
   const [loaded,ready]=useState(false);
   const [error,fail]=useState(false);
   const dialog=useRef<HTMLDialogElement>(null);
+  const saving=useRef(false);
+  const [receipt,report]=useState('');
   const seq=useRef(0);
   const refreshRef=useRef(refresh);
   useEffect(()=>{refreshRef.current=refresh;},[refresh]);
@@ -68,7 +70,7 @@ export function Inbox({client,refresh}:{client:SupabaseClient;refresh:()=>void})
     let active=true;
     let previous='';
     async function poll(){
-      if(document.hidden)return;
+      if(document.hidden||saving.current)return;
       const n=++seq.current;
       const {data,error}=await client.rpc('las_inbox');
       if(!active||n!==seq.current)return;
@@ -86,12 +88,19 @@ export function Inbox({client,refresh}:{client:SupabaseClient;refresh:()=>void})
     document.addEventListener('visibilitychange',poll);
     return ()=>{active=false;clearTimeout(first);clearInterval(timer);document.removeEventListener('visibilitychange',poll);};
   },[client]);
-  async function mark(id:string){
-    const n=++seq.current;
-    const {data,error}=await client.rpc('las_inbox',{mark:id});
-    if(seq.current!==n)return;
-    fail(!!error);
-    if(!error)set(data);
+  async function mark(letter:Letter){
+    if(saving.current||letter.read)return;
+    saving.current=true;
+    ++seq.current;
+    report(letter.pending?'受取中…':'更新中…');
+    try{
+      const {data,error}=await client.rpc('las_inbox',{mark:letter.id});
+      if(error||!data?.some((row:Letter)=>row.id===letter.id&&row.read))throw new Error();
+      set(data);
+      report(letter.pending?'研究石 '+letter.amount+'個を獲得しました！':'既読にしました');
+      if(letter.pending)refreshRef.current();
+    }catch{report('更新できませんでした。もう一度押してください。');}
+    finally{saving.current=false;}
   }
   const unread=items.filter(x=>!x.read);
   const gifts=unread.filter(x=>x.amount).length;
@@ -101,7 +110,7 @@ export function Inbox({client,refresh}:{client:SupabaseClient;refresh:()=>void})
   const icon=<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round">
     <rect x="2" y="4.5" width="20" height="15" rx="3"/><path d="m3 6 9 7 9-7"/></svg>;
   return <>
-    <button className={css.launch} onClick={()=>{choose(undefined);dialog.current?.showModal();}}>
+    <button className={css.launch} onClick={()=>{report('');choose(undefined);dialog.current?.showModal();}}>
       <span className={css.icon}>{icon}</span>
       <span><b>受信箱</b><small>{error?'取得できません':!loaded?'確認中…':unread.length?
         [gifts&&'ギフト '+gifts,mails&&'メール '+mails].filter(Boolean).join(' ・ '):'未読はありません'}</small></span>
@@ -110,18 +119,20 @@ export function Inbox({client,refresh}:{client:SupabaseClient;refresh:()=>void})
     </button>
     <dialog ref={dialog} aria-label="受信箱" className={css.box}>
       <header>{icon}<h2>受信箱</h2><button aria-label="閉じる" onClick={()=>dialog.current?.close()}>×</button></header>
-      <div className={css.tabs}>{[true,false].map(g=><button key={String(g)} aria-pressed={selected===g} onClick={()=>choose(g)}>
+      <div className={css.tabs}>{[true,false].map(g=><button key={String(g)} aria-pressed={selected===g} onClick={()=>{report('');choose(g);}}>
         {g?'ギフト':'メール'} <span>{g?gifts:mails}</span></button>)}</div>
+      {receipt&&<p role="status" className="text-center font-bold">{receipt}</p>}
       <div className={css.list}>
         {error?<p role="alert">受信箱を確認できません。時間をおいて開き直してください。</p>:!loaded?<p>確認中…</p>:!rows.length&&
           <div className={css.empty}>{icon}<p>{selected?'ギフト':'メール'}はまだ届いていません</p></div>}
         {!error&&rows.map(x=><article key={x.id} data-read={x.read}>
-          <small>{!x.read&&<b>未読</b>}管理者より <time dateTime={x.created}>{local(Date.parse(x.created)).replace('T',' ')}</time></small>
-          {x.amount!=null&&<strong>◆ 研究石 +{x.amount} <small>加算済み</small></strong>}
+          <small>{!x.read&&<b>{x.pending?'未受取':'未読'}</b>}管理者より <time dateTime={x.created}>{local(Date.parse(x.created)).replace('T',' ')}</time></small>
+          {x.amount!=null&&<strong>◆ 研究石 +{x.amount} <small>{x.pending?'':x.read?'受取済み':'加算済み'}</small></strong>}
           {x.body&&<p>{x.body}</p>}
-          {!x.read&&<button onClick={()=>{choose(selected);void mark(x.id);}}>既読にする</button>}
+          {!x.read&&<button onClick={()=>{choose(selected);void mark(x);}}>{x.pending?'タップして受け取る':'既読にする'}</button>}
         </article>)}
       </div>
     </dialog>
   </>;
 }
+

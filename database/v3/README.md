@@ -6,15 +6,16 @@
 
 | 環境 | 手順 |
 |---|---|
-| 018まで適用済み | 019_title_history.sql を実行する。|
-| 017まで適用済み | 018_titles.sql → 019_title_history.sql を実行する。|
-| 016まで適用済み | 017_member_stats.sql → 018_titles.sql → 019_title_history.sql を実行する。|
-| 015まで適用済み | 016_community.sql の後に 017_member_stats.sql → 018_titles.sql → 019_title_history.sql を実行する。|
-| 014まで適用済み | 015_ranking.sql → 016_community.sql → 017_member_stats.sql → 018_titles.sql → 019_title_history.sql の順に実行する。 |
-| 013まで適用済み | 014_personal.sql → 015_ranking.sql → 016_community.sql → 017_member_stats.sql → 018_titles.sql → 019_title_history.sql の順に実行する。 |
-| 012まで適用済み | 013_grant_reason.sql → 014_personal.sql → 015_ranking.sql → 016_community.sql → 017_member_stats.sql → 018_titles.sql → 019_title_history.sql の順に実行する。 |
+| 019まで適用済み | 020_claim_gifts.sql を実行する。|
+| 018まで適用済み | 019_title_history.sql → 020_claim_gifts.sql を実行する。|
+| 017まで適用済み | 018_titles.sql → 019_title_history.sql → 020_claim_gifts.sql を実行する。|
+| 016まで適用済み | 017_member_stats.sql → 018_titles.sql → 019_title_history.sql → 020_claim_gifts.sql を実行する。|
+| 015まで適用済み | 016_community.sql の後に 017_member_stats.sql → 018_titles.sql → 019_title_history.sql → 020_claim_gifts.sql を実行する。|
+| 014まで適用済み | 015_ranking.sql → 016_community.sql → 017_member_stats.sql → 018_titles.sql → 019_title_history.sql → 020_claim_gifts.sql の順に実行する。 |
+| 013まで適用済み | 014_personal.sql → 015_ranking.sql → 016_community.sql → 017_member_stats.sql → 018_titles.sql → 019_title_history.sql → 020_claim_gifts.sql の順に実行する。 |
+| 012まで適用済み | 013_grant_reason.sql → 014_personal.sql → 015_ranking.sql → 016_community.sql → 017_member_stats.sql → 018_titles.sql → 019_title_history.sql → 020_claim_gifts.sql の順に実行する。 |
 | その他の既存環境 | 最後に適用した番号を確認し、未適用分のみ番号順に実行する。 |
-| 新規の空のSupabaseプロジェクト | bootstrap_013.sql を全文1回実行し、その後 014_personal.sql → 015_ranking.sql → 016_community.sql → 017_member_stats.sql → 018_titles.sql → 019_title_history.sql を適用する。 |
+| 新規の空のSupabaseプロジェクト | bootstrap_013.sql を全文1回実行し、その後 014_personal.sql → 015_ranking.sql → 016_community.sql → 017_member_stats.sql → 018_titles.sql → 019_title_history.sql → 020_claim_gifts.sql を適用する。 |
 
 010_checkout_schedule.sql はどの環境でも任意。通知用の本番設定が完了した後に「退室確認と時刻修正」の手順に沿って設定する。
 初期構築用SQLは001〜009・011〜013を1つのトランザクションにまとめている。las スキーマが既にある場合は開始時に中止する。エラー時に既存スキーマを削除しない。
@@ -137,4 +138,4 @@ CSVは検索条件によらず選択月の全員分を出力する。番号は�
 
 ## 3.1.0
 
-016 は 015 適用済みの環境で実行する。旧配布理由は管理者専用のまま。新しい配布では受取人への本文だけが受信箱に残る。研究石は配布時に自動加算され、既読にしても増えない。日次ボーナスは過去の打刻を含め、4・8・12時間で累計5・15・30個に再計算する。相棒の強化は既存の所有数から算出する。
+016 は 015 適用済みの環境で実行する。旧配布理由は管理者専用のまま。新しい配布では受取人への本文だけが受信箱に残る。020 適用後の新規ギフトは受信者がメッセージを押した時に一度だけ加算する。以前の自動加算分はそのまま保持する。日次ボーナスは過去の打刻を含め、4・8・12時間で累計5・15・30個に再計算する。相棒の強化は既存の所有数から算出する。
