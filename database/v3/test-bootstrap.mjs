@@ -259,6 +259,23 @@ async function inspect(fresh){
       insert into las.rank_results(kind,since,member,minutes,place,stones)
       select 'month',date_trunc('month',now())-n*interval '1 month','${member}',600,(n+1)/2,0
       from generate_series(1,6) n on conflict(kind,since,member) do update set place=excluded.place;`);
+    const collectionSql=await readFile(new URL('024_collection_titles.sql',import.meta.url),'utf8');
+    await db.exec(collectionSql);
+    await db.exec(collectionSql);
+    const requirements=[...collectionSql.matchAll(/array\[([\d,]+)\],'([^']+)',(\d+)\)/g)];
+    assert.equal(requirements.length,55);
+    const checkSet=async (ids,category,expected)=>{
+      const awards=(await db.query(`select las.member_awards('${member}',$1::int[],0,0,'{}') as awards`,[ids])).rows[0].awards;
+      assert.deepEqual(awards.filter(a=>a.category===category&&a.unlocked).map(a=>a.name),expected);
+      return awards;
+    };
+    const partial=await checkSet([29,29,27],'カラバリ',[]);
+    assert(partial.some(a=>a.hint.includes('CommUの色違い')&&a.hint.endsWith('（1/2）')));
+    await checkSet([29,31],'カラバリ',['CommUのパレット']);
+    await checkSet([173,176],'ロボット×レア',['Whill・SSR制覇']);
+    await checkSet([9,22,23,32,33,53,54,177,178,178],'レアリティ別',[]);
+    await checkSet([9,22,23,32,33,53,54,177,178,179],'レアリティ別',['伝説の立会人']);
+    await checkSet(Array.from({length:20},(_,i)=>120+i*3),'ロボット別',['プロちゃんと同じ景色']);
     const html=await readFile(new URL('../../docs/catalog.html',import.meta.url),'utf8');
     const gameSql=trio.split('function las.game_for')[1];
     const pools=[...gameSql.matchAll(/(?:normal_pool constant int\[\] :=|then|else) array\[([\d,\s]+)\]/g)];
@@ -269,7 +286,7 @@ async function inspect(fresh){
       assert.deepEqual(pools[index][1].split(',').map(Number),ids);
     }
     const entries=[...html.matchAll(/<tr data-cat="([^"]+)"><td><b>No\.(\d+)<\/b><br>[^<]+<\/td><th>([^<]+)<\/th>/g)];
-    const calendar=[...(await readFile(new URL('018_titles.sql',import.meta.url),'utf8')).matchAll(/'((?:out)?\d\d-?\d\d)',\d+\)/g)].map(m=>m[1]);
+    const calendar=[...collectionSql.matchAll(/'((?:out)?\d\d-?\d\d)',\d+\)/g)].map(m=>m[1]);
     const janEntry=async date=>db.exec(`insert into las.punches(user_id,entered,stamped)
       values ('${member}',true,'${date}+09')`);
     for(const day of [4,3,2,1]){

@@ -4,7 +4,7 @@ const req=require('module').createRequire(process.cwd()+'/package.json'),ts=req(
 require.extensions['.css']=m=>m.exports={};
 require.extensions['.tsx']=(m,p)=>m._compile(ts.transpileModule(fs.readFileSync(p,'utf8'),{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020,esModuleInterop:true}}).outputText,p);
 require.extensions['.ts']=require.extensions['.tsx'];
-const {Pixel,characters:c}=req('./app/Pixel.tsx'),ids=Object.keys(c).map(Number),sql=fs.readFileSync('database/v3/018_titles.sql','utf8'),rank=fs.readFileSync('database/v3/019_title_history.sql','utf8');
+const {Pixel,characters:c}=req('./app/Pixel.tsx'),ids=Object.keys(c).map(Number),sql=fs.readFileSync('database/v3/024_collection_titles.sql','utf8'),rank=fs.readFileSync('database/v3/019_title_history.sql','utf8');
 const groups=['N','R','SR','SSR','UR'],colors=['#267653','#156caa','#8144b6','#a56207','#b63772'];
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;');
 let assets='',cards='',aw=[];
@@ -25,6 +25,18 @@ aw.push([cat,name,hint,+n]);
 }
 assert(aw.length>0);
 aw.sort((a,b)=>['来室','在室','ガチャ','図鑑'].indexOf(a[0])-['来室','在室','ガチャ','図鑑'].indexOf(b[0])||a[3]-b[3]);
+// Fixed ID sets retain their requirements when new characters are added.
+const sets=new Set();
+for(const [,name,hint,raw,cat,seq] of sql.matchAll(/\('([^']+)','([^']+)',array\[([\d,]+)\],'([^']+)',(\d+)\)/g)){
+  const required=raw.split(',').map(Number);
+  assert(required.length>=2 && required.every(id=>c[id]));
+  assert.equal(new Set(required).size,required.length);
+  assert.equal(+seq,sets.size+1);
+  sets.add(raw);
+  assert.equal(sets.size,+seq);
+  assert(hint.includes('全'+required.length+'種'));
+  aw.push([cat,name,hint+' ─ '+required.map(id=>c[id].name).join('、')]);
+}
 let limited=[];
 for(const [,n,name] of rank.matchAll(/\(([123]),'([^']+)'\)/g)){
 if(limited.length<3)limited.push(['期間限定',name,'月間在室時間が'+n+'位。翌月の1か月間のみ装備可能']);
