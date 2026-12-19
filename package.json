@@ -1,6 +1,6 @@
 {
   "name": "lab-attendance-app",
-  "version": "0.1.0",
+  "version": "3.2.1",
   "private": true,
   "scripts": {
     "catalog": "node scripts/build-catalog.cjs",

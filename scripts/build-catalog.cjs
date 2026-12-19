@@ -26,6 +26,7 @@ aw.push([cat,name,hint,+n]);
 assert(aw.length>0);
 aw.sort((a,b)=>['来室','在室','ガチャ','図鑑'].indexOf(a[0])-['来室','在室','ガチャ','図鑑'].indexOf(b[0])||a[3]-b[3]);
 // Fixed ID sets retain their requirements when new characters are added.
+const {titleGroup,titleCondition}=req('./app/v3/titleDisplay.ts');
 const sets=new Set();
 for(const [,name,hint,raw,cat,seq] of sql.matchAll(/\('([^']+)','([^']+)',array\[([\d,]+)\],'([^']+)',(\d+)\)/g)){
   const required=raw.split(',').map(Number);
@@ -35,7 +36,8 @@ for(const [,name,hint,raw,cat,seq] of sql.matchAll(/\('([^']+)','([^']+)',array\
   sets.add(raw);
   assert.equal(sets.size,+seq);
   assert(hint.includes('全'+required.length+'種'));
-  aw.push([cat,name,hint+' ─ '+required.map(id=>c[id].name).join('、')]);
+  assert.equal(titleGroup(cat),'ガチャ');
+  aw.push([titleGroup(cat),name,titleCondition(hint)+' ─ '+required.map(id=>c[id].name).join('、')]);
 }
 let limited=[];
 for(const [,n,name] of rank.matchAll(/\(([123]),'([^']+)'\)/g)){
@@ -58,7 +60,8 @@ secrets.forEach((a,i)=>assert.equal(a[3],i+1,'隠し称号の番号が不連続�
 assert(secrets.length>0);
 aw.push(...secrets,...limited);
 assert.equal(new Set(aw.map(a=>a[1])).size,aw.length);
-const version=fs.readFileSync('app/v3/version.ts','utf8').match(/version='([^']+)'/)[1];
+const {version}=req('./app/v3/version.ts');
+assert.equal(version,req('./package-lock.json').packages[''].version);
 const rows=aw.map(([cat,name,cond],i)=>{
   const number=i<normalCount?i+1:i<normalCount+secrets.length?i-normalCount+1:i-normalCount-secrets.length+1;
   return '<tr data-cat="'+cat+'"><td><b>No.'+number+'</b><br>'+cat+'</td><th>'+esc(name)+'</th><td>'+esc(cond)+'</td></tr>';
