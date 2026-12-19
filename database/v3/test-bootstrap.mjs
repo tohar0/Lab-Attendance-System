@@ -286,6 +286,9 @@ async function inspect(fresh){
       assert.deepEqual(pools[index][1].split(',').map(Number),ids);
     }
     const entries=[...html.matchAll(/<tr data-cat="([^"]+)"><td><b>No\.(\d+)<\/b><br>[^<]+<\/td><th>([^<]+)<\/th>/g)];
+    assert.equal(entries.filter(m=>m[1]==='ガチャ').length,62);
+    assert.equal((html.match(/カラーバリエーション（基本色を除く）/g)??[]).length,5);
+    assert(!html.includes('カラバリ'));
     const calendar=[...collectionSql.matchAll(/'((?:out)?\d\d-?\d\d)',\d+\)/g)].map(m=>m[1]);
     const janEntry=async date=>db.exec(`insert into las.punches(user_id,entered,stamped)
       values ('${member}',true,'${date}+09')`);

@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { titleGroup, titleCondition } from './v3/titleDisplay';
 import Collection, { DropRates } from './Collection';
 import LabBoot, { samples } from './LabBoot';
 import LabStandby from './LabStandby';
@@ -141,7 +142,7 @@ export default function GamePanel({ player,client,onUpdate }: {
     if(a.limited)return '期間限定 No.'+(limited.indexOf(a)+1);
     return 'No.'+(normal.indexOf(a)+1);
   }
-  const group=(a:Game['awards'][number])=>a.hidden?'隠し':a.limited?'期間限定':a.ranking?'ランキング':a.category??'通常';
+  const group=(a:Game['awards'][number])=>a.hidden?'隠し':a.limited?'期間限定':a.ranking?'ランキング':titleGroup(a.category);
   const groups=['すべて',...new Set(normal.map(group)),'隠し',...(limited.length?['期間限定']:[])];
   const visible=(a:Game['awards'][number])=>category==='すべて'||group(a)===category;
   async function submit(operation: 'single'|'ten'|'ticket'|'equip') {
@@ -215,10 +216,10 @@ export default function GamePanel({ player,client,onUpdate }: {
             className="w-full rounded-lg text-left p-2 bg-slate-50 aria-pressed:bg-emerald-100 disabled:text-slate-400">
             <b>✓ {numberLabel(a)}　{a.name}</b>
             {a.limited&&<p className="text-xs font-bold">獲得 {a.wins??1}回 ・ {a.unlocked?'今月末まで装備可能':'期限切れ（装備不可）'}</p>}
-            <p className="text-xs">{a.hint}</p>
+            <p className="text-xs">{titleCondition(a.hint)}</p>
           </button>:<details key={numberLabel(a)} className="rounded-lg bg-slate-50 p-3">
             <summary className="cursor-pointer font-bold">{numberLabel(a)}　？</summary>
-            <p className="mt-2">{a.hint}</p>
+            <p className="mt-2">{titleCondition(a.hint)}</p>
           </details>)}
         </div>
         {title && <button disabled={busy} onClick={()=>setTitle(null)}>称号を外す</button>}
