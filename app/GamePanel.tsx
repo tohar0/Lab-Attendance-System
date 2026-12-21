@@ -90,8 +90,8 @@ export function AdminGachaDemo(){
   </section>;
 }
 
-export default function GamePanel({ player,client,onUpdate }: {
-  player?:string; client:SupabaseClient; onUpdate?:(game:Game)=>void
+export default function GamePanel({ player,client,onUpdate,operationAwards=[] }: {
+  player?:string; client:SupabaseClient; onUpdate?:(game:Game)=>void; operationAwards?:Game['awards']
 }) {
   const legacy = player !== undefined;
   const [show,setShow] = useState<number[]>();
@@ -129,14 +129,15 @@ export default function GamePanel({ player,client,onUpdate }: {
       <p role="alert">{loadError}</p>
     </section>;
   }
-  const unlocked = game.awards.filter(a=>a.unlocked);
+  const awards=[...game.awards,...operationAwards.filter(a=>!game.awards.some(b=>b.hidden&&b.hiddenNo===a.hiddenNo))];
+  const unlocked = awards.filter(a=>a.unlocked);
   const changed = avatar !== game.avatar || title !== game.title;
   const earned = (a:Game['awards'][number])=>a.unlocked||(a.limited&&(a.wins??0)>0);
-  const collected = game.awards.filter(earned);
-  const normal = [...game.awards.filter(a=>!a.hidden&&!a.ranking&&!a.limited),
-    ...game.awards.filter(a=>a.ranking&&!a.limited&&!a.hidden)];
-  const limited = game.awards.filter(a=>a.limited);
-  const hidden = unlocked.filter(a=>a.hidden);
+  const collected = awards.filter(earned);
+  const normal = [...awards.filter(a=>!a.hidden&&!a.ranking&&!a.limited),
+    ...awards.filter(a=>a.ranking&&!a.limited&&!a.hidden)];
+  const limited = awards.filter(a=>a.limited);
+  const hidden = unlocked.filter(a=>a.hidden).sort((a,b)=>(a.hiddenNo??0)-(b.hiddenNo??0));
   function numberLabel(a:Game['awards'][number]){
     if(a.hidden)return '隠し No.'+(a.hiddenNo??hidden.indexOf(a)+1);
     if(a.limited)return '期間限定 No.'+(limited.indexOf(a)+1);

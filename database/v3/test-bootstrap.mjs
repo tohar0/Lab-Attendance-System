@@ -299,6 +299,54 @@ async function inspect(fresh){
       assert.equal(awarded.some(a=>a.hiddenNo===34&&a.name==='三が日の研究者'),day<=3);
       assert.equal(awarded.some(a=>a.hiddenNo===19&&a.name==='研究初め'),day===1);
     }
+    // Operation titles: hidden until discovered, permanent, no currency or attendance effects.
+    const operationSql=await readFile(new URL('025_operation_titles.sql',import.meta.url),'utf8');
+    await db.exec(operationSql);
+    await db.exec(operationSql);
+    const operationRules=(await rows('select * from las.operation_title_rules() order by seq'));
+    assert.equal(operationRules.length,26);
+    assert.deepEqual(operationRules.map(r=>r.seq),Array.from({length:26},(_,i)=>i+35));
+    assert.equal((await rows("select count(*)::int as n from las.operation_discoveries"))[0].n,0);
+    await db.exec('set role anon');
+    await assert.rejects(rpc("las_discover('logo')"),/permission denied/);
+    await asUser(member);
+    assert.equal((await rpc('las_game()')).awards.some(a=>a.hiddenNo>=35),false);
+    const before=await rpc('las_game()');
+    const beforeHome=await rpc('las_home()');
+    await assert.rejects(rpc("las_discover('not_a_real_action')"),/invalid_operation/);
+    await assert.rejects(rpc("las_discover('operation_master')"),/invalid_operation/);
+    await assert.rejects(rpc("las_discover(null)"),/invalid_operation/);
+    await assert.rejects(db.query("select * from las.operation_discoveries"),/permission denied/);
+    assert.deepEqual((await rpc("las_discover('logo')")).map(a=>[a.hiddenNo,a.name]),[[35,'隠されたスイッチ']]);
+    assert.deepEqual(await rpc("las_discover('logo')"),[]);
+    assert.equal((await rpc('las_game()')).awards.some(a=>a.hiddenNo===35&&a.unlocked),true);
+    assert.equal((await rpc("las_game('equip',null,'隠されたスイッチ',null)")).title,'隠されたスイッチ');
+    await assert.rejects(rpc("las_game('equip',null,'人機共生',null)"),/locked/);
+    const after=await rpc('las_game()');
+    for(const key of ['balance','tickets','count','owned'])assert.deepEqual(after[key],before[key]);
+    assert.deepEqual((await rpc('las_home()')).recent,beforeHome.recent);
+    await asUser(uid);
+    assert.equal((await rpc('las_game()')).awards.some(a=>a.hiddenNo===35),false);
+    const outsider='00000000-0000-4000-8000-000000000099';
+    await db.exec(`reset role;insert into auth.users values ('${outsider}','outsider@example.org',now());`);
+    await asUser(outsider);
+    await assert.rejects(rpc("las_discover('logo')"),/not_member/);
+    await db.exec(`reset role;update auth.users set email_confirmed_at=null where id='${outsider}';`);
+    await asUser(outsider);
+    await assert.rejects(rpc("las_discover('logo')"),/unverified_email/);
+    await db.exec(`reset role;update las.profiles set suspended=true where user_id='${member}';`);
+    await asUser(member);
+    await assert.rejects(rpc("las_discover('pet')"),/suspended/);
+    await db.exec(`reset role;update las.profiles set suspended=false where user_id='${member}';`);
+    await asUser(member);
+    for(const rule of operationRules.filter(r=>r.family!=='master'&&r.operation!=='logo')){
+      const gained=await rpc("las_discover('"+rule.operation+"')");
+      assert(gained.some(a=>a.hiddenNo===rule.seq));
+    }
+    const finished=await rpc('las_game()');
+    assert.equal(finished.awards.filter(a=>a.hiddenNo>=35).length,26);
+    assert.equal(finished.awards.some(a=>a.hiddenNo===60&&a.unlocked),true);
+    await db.exec('reset role');
     const catalogAwards=(await db.query(`select las.member_awards('${member}',array[9,1,1,1,1,1] ||
       array(select n from generate_series(1,400) n where n<>6),9999,99999,$1::text[]) as awards`,[calendar])).rows[0].awards;
     const sections=[catalogAwards.filter(a=>!a.hidden&&!a.ranking).concat(catalogAwards.filter(a=>a.ranking&&!a.limited)),
