@@ -9,7 +9,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node tests/account.mjs && node tests/campus.mjs && node tests/records.mjs && node tests/reminders.mjs && node tests/operations.mjs && node database/v3/test-bootstrap.mjs && node database/v3/test.mjs",
+    "test": "node tests/account.mjs && node tests/campus.mjs && node tests/records.mjs && node tests/updatePolicy.mjs && node tests/reminders.mjs && node tests/operations.mjs && node database/v3/test-bootstrap.mjs && node database/v3/test.mjs",
     "env:v3": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.push.local scripts/check-v3-env.mjs",
     "check:v3": "npm test && eslint app/v3 app/api database/v3 tests scripts && tsc --noEmit"
   },

@@ -13,5 +13,5 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: '#003b32' };
 
 export default function Layout({children}:{children:React.ReactNode}) {
-  return <InstallProvider><UpdateNotice current={release.build}/>{children}</InstallProvider>;
+  return <InstallProvider><UpdateNotice current={release.version}/>{children}</InstallProvider>;
 }
