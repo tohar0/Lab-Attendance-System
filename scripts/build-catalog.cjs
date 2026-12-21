@@ -55,6 +55,10 @@ for(const [,name,k,num] of sql.matchAll(/\('([^']+)','[^']+','((?:out)?\d\d-?\d\
 const t=k.replace('out','');
 aw.push(['隠し',name,t.includes('-')?+t.slice(0,2)+'月'+Number(t.slice(3))+'日に入室する':t.slice(0,2)+':'+t.slice(2)+'に'+(k.startsWith('out')?'退室':'入室')+'する',+num]);
 }
+const operations=fs.readFileSync('database/v3/025_operation_titles.sql','utf8');
+for(const [,name,hint,num] of operations.matchAll(/\('[a-z_]+','([^']+)','([^']+)','(?:base|robot|command|master)',(\d+)\)/g)){
+  aw.push(['隠し',name,hint,+num]);
+}
 const secrets=aw.splice(normalCount).sort((a,b)=>a[3]-b[3]);
 secrets.forEach((a,i)=>assert.equal(a[3],i+1,'隠し称号の番号が不連続です'));
 assert(secrets.length>0);

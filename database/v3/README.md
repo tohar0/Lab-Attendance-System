@@ -6,18 +6,21 @@
 
 | 環境 | 手順 |
 |---|---|
-| 021まで適用済み | 022_scheduled_delivery.sql を実行する。|
-| 020まで適用済み | 021_admin_visibility.sql → 022_scheduled_delivery.sql を実行する。|
-| 019まで適用済み | 020_claim_gifts.sql → 021_admin_visibility.sql → 022_scheduled_delivery.sql を実行する。|
-| 018まで適用済み | 019_title_history.sql → 020_claim_gifts.sql → 021_admin_visibility.sql → 022_scheduled_delivery.sql を実行する。|
-| 017まで適用済み | 018_titles.sql → 019_title_history.sql → 020_claim_gifts.sql → 021_admin_visibility.sql → 022_scheduled_delivery.sql を実行する。|
-| 016まで適用済み | 017_member_stats.sql → 018_titles.sql → 019_title_history.sql → 020_claim_gifts.sql → 021_admin_visibility.sql → 022_scheduled_delivery.sql を実行する。|
-| 015まで適用済み | 016_community.sql の後に 017_member_stats.sql → 018_titles.sql → 019_title_history.sql → 020_claim_gifts.sql → 021_admin_visibility.sql → 022_scheduled_delivery.sql を実行する。|
-| 014まで適用済み | 015_ranking.sql → 016_community.sql → 017_member_stats.sql → 018_titles.sql → 019_title_history.sql → 020_claim_gifts.sql → 021_admin_visibility.sql → 022_scheduled_delivery.sql の順に実行する。 |
-| 013まで適用済み | 014_personal.sql → 015_ranking.sql → 016_community.sql → 017_member_stats.sql → 018_titles.sql → 019_title_history.sql → 020_claim_gifts.sql → 021_admin_visibility.sql → 022_scheduled_delivery.sql の順に実行する。 |
-| 012まで適用済み | 013_grant_reason.sql → 014_personal.sql → 015_ranking.sql → 016_community.sql → 017_member_stats.sql → 018_titles.sql → 019_title_history.sql → 020_claim_gifts.sql → 021_admin_visibility.sql → 022_scheduled_delivery.sql の順に実行する。 |
+| 024まで適用済み | 025_operation_titles.sql を実行する。 |
+| 023まで適用済み | 024_collection_titles.sql → 025_operation_titles.sql を実行する。 |
+| 022まで適用済み | 023_lab_trio.sql → 024_collection_titles.sql → 025_operation_titles.sql を実行する。 |
+| 021まで適用済み | 022_scheduled_delivery.sql → 023_lab_trio.sql → 024_collection_titles.sql → 025_operation_titles.sql を実行する。|
+| 020まで適用済み | 021_admin_visibility.sql → 022_scheduled_delivery.sql → 023_lab_trio.sql → 024_collection_titles.sql → 025_operation_titles.sql を実行する。|
+| 019まで適用済み | 020_claim_gifts.sql → 021_admin_visibility.sql → 022_scheduled_delivery.sql → 023_lab_trio.sql → 024_collection_titles.sql → 025_operation_titles.sql を実行する。|
+| 018まで適用済み | 019_title_history.sql → 020_claim_gifts.sql → 021_admin_visibility.sql → 022_scheduled_delivery.sql → 023_lab_trio.sql → 024_collection_titles.sql → 025_operation_titles.sql を実行する。|
+| 017まで適用済み | 018_titles.sql → 019_title_history.sql → 020_claim_gifts.sql → 021_admin_visibility.sql → 022_scheduled_delivery.sql → 023_lab_trio.sql → 024_collection_titles.sql → 025_operation_titles.sql を実行する。|
+| 016まで適用済み | 017_member_stats.sql → 018_titles.sql → 019_title_history.sql → 020_claim_gifts.sql → 021_admin_visibility.sql → 022_scheduled_delivery.sql → 023_lab_trio.sql → 024_collection_titles.sql → 025_operation_titles.sql を実行する。|
+| 015まで適用済み | 016_community.sql の後に 017_member_stats.sql → 018_titles.sql → 019_title_history.sql → 020_claim_gifts.sql → 021_admin_visibility.sql → 022_scheduled_delivery.sql → 023_lab_trio.sql → 024_collection_titles.sql → 025_operation_titles.sql を実行する。|
+| 014まで適用済み | 015_ranking.sql → 016_community.sql → 017_member_stats.sql → 018_titles.sql → 019_title_history.sql → 020_claim_gifts.sql → 021_admin_visibility.sql → 022_scheduled_delivery.sql → 023_lab_trio.sql → 024_collection_titles.sql → 025_operation_titles.sql の順に実行する。 |
+| 013まで適用済み | 014_personal.sql → 015_ranking.sql → 016_community.sql → 017_member_stats.sql → 018_titles.sql → 019_title_history.sql → 020_claim_gifts.sql → 021_admin_visibility.sql → 022_scheduled_delivery.sql → 023_lab_trio.sql → 024_collection_titles.sql → 025_operation_titles.sql の順に実行する。 |
+| 012まで適用済み | 013_grant_reason.sql → 014_personal.sql → 015_ranking.sql → 016_community.sql → 017_member_stats.sql → 018_titles.sql → 019_title_history.sql → 020_claim_gifts.sql → 021_admin_visibility.sql → 022_scheduled_delivery.sql → 023_lab_trio.sql → 024_collection_titles.sql → 025_operation_titles.sql の順に実行する。 |
 | その他の既存環境 | 最後に適用した番号を確認し、未適用分のみ番号順に実行する。 |
-| 新規の空のSupabaseプロジェクト | bootstrap_013.sql を全文1回実行し、その後 014_personal.sql → 015_ranking.sql → 016_community.sql → 017_member_stats.sql → 018_titles.sql → 019_title_history.sql → 020_claim_gifts.sql → 021_admin_visibility.sql → 022_scheduled_delivery.sql を適用する。 |
+| 新規の空のSupabaseプロジェクト | bootstrap_013.sql を全文1回実行し、その後 014_personal.sql → 015_ranking.sql → 016_community.sql → 017_member_stats.sql → 018_titles.sql → 019_title_history.sql → 020_claim_gifts.sql → 021_admin_visibility.sql → 022_scheduled_delivery.sql → 023_lab_trio.sql → 024_collection_titles.sql → 025_operation_titles.sql を適用する。 |
 
 010_checkout_schedule.sql はどの環境でも任意。通知用の本番設定が完了した後に「退室確認と時刻修正」の手順に沿って設定する。
 初期構築用SQLは001〜009・011〜013を1つのトランザクションにまとめている。las スキーマが既にある場合は開始時に中止する。エラー時に既存スキーマを削除しない。
@@ -145,3 +148,9 @@ CSVは検索条件によらず選択月の全員分を出力する。番号は�
 021 は管理者を在室者・メンバー一覧・ランキングから除外する。確定済みの順位と報酬は保持する。管理画面と本人の打刻は変更しない。
 
 022 は予約時に宛先を固定し、配布時刻から受信箱に表示する。既存の受取制を維持する。定期ジョブは不要。
+
+## 3.3.0 — 操作系の隠し称号
+
+024 適用済みの環境で [025_operation_titles.sql](025_operation_titles.sql) を実行する。既存の打刻・研究石・相棒・称号は変更しない。隠し No.35〜60 の26種類を追加し、発見済みの操作だけを本人のアカウントに保存する。未獲得の称号と条件は一般ユーザーの実績には表示しない。RPC はメール認証済みかつ停止されていない登録メンバー本人に限定する。操作の判定はブラウザ側であり、称号のみ（石・券・打刻・管理権限なし）の遊び要素として扱う。
+
+適用後、Preview でロゴ連打、相棒の長押し、スワイプ、隠し端末コマンド、獲得後の実績と装備、再ログイン後の保持を確認してから本番へ反映する。未適用時は隠し操作を保存せず、通常機能は動作する。管理用の全条件は [カタログ](../../docs/catalog.html) に記載する。

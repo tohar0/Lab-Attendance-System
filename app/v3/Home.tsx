@@ -1,3 +1,5 @@
+import useOperationTitles,{usePressGesture} from './useOperationTitles';
+import SecretTerminal from './SecretTerminal';
 import {homePeriod} from './homePeriod';
 import {Directory,Inbox} from './Community';
 import {version} from './version';
@@ -37,9 +39,13 @@ export default function Home({rename,admin,userId,client,nickname,children}:{ren
   const [activeTab,selectTab]=useState(0);
   const {connectionError,reaction,reactTo,snapshot,notice,setNotice,busy,now,game,bonus,closeBonus,updateGame,query}=useHome(client);
   const tab=activeTab===5&&!admin?4:activeTab;
+  const secrets=useOperationTitles(client,game?.awards);
+  const logoPress=usePressGesture(secrets.logoGesture);
+  const robotPress=usePressGesture(secrets.robotGesture,true);
   const [preview,setPreview]=useState<Theme>('B');
   const [yearly,setYearly]=useState(false);
   function setTab(next:number){
+    secrets.visit(tab,next);
     selectTab(next);
     setNotice('');
     reactTo(undefined);
@@ -64,8 +70,8 @@ export default function Home({rename,admin,userId,client,nickname,children}:{ren
   const today=now?snapshot?.recent.filter(r=>local(Date.parse(r.stamped)).slice(0,10)===local(now).slice(0,10)).slice(0,4):[];
   return <main lang="ja" className={css.canvas} data-theme={theme} data-period={now===undefined?undefined:homePeriod(now)}>
     <section className={css.panel}>
-      <header className={css.header}><b className={css.brand}>LAS</b>
-        {game&&tab!==3&&<button className={css.stones} onClick={()=>setTab(3)}>◆ 研究石 {game.balance}</button>}<span>{now?date.format(now):'—'}</span>
+      <header className={css.header}><button type="button" className={css.brand} {...logoPress}><b>LAS</b></button>
+        {game&&tab!==3&&<button className={css.stones} onClick={()=>setTab(3)}>◆ 研究石 {game.balance}</button>}<button type="button" className={css.headerDate} onClick={()=>secrets.tap('date')}>{now?date.format(now):'—'}</button>
         <Guide userId={userId} first={!!snapshot&&!snapshot.recent.length&&tab===0}/>
       </header>
       <div className={css.content}>
@@ -79,20 +85,20 @@ export default function Home({rename,admin,userId,client,nickname,children}:{ren
       {tab===1&&<Ranking client={client}/>}
       {tab<2 && <div className={tab===0?css.dashboard:undefined}>
         {tab===0 && <div className={css.primary}>
-          <div className={css.scene}>
+          <div className={css.scene} onClick={event=>{if(event.target===event.currentTarget)secrets.tap('background');}}>
             <div className={css.identity}>
               {game?.title&&<small>{game.title}</small>}
               <h1>{nickname}</h1>
               <b>● {snapshot?inside?'在室中':'退室中':'確認中'}</b>
-              <strong>{now?clock.format(now):'--:--'}</strong>
+              <strong><button type="button" onClick={()=>secrets.tap('clock')}>{now?clock.format(now):'--:--'}</button></strong>
               <span>{snapshot?.last?(inside?'入室 ':'退室 ')+clock.format(Date.parse(snapshot.last)):'打刻なし'}</span>
             </div>
-            <div className={css.robot} data-motion={reaction} aria-hidden>{game?.avatar?<Pixel id={game.avatar} copies={game.owned[game.avatar]} size={128}/>:
+            <button type="button" className={css.robot} data-motion={reaction} data-secret-motion={reaction?undefined:secrets.motion} aria-label="ホームの相棒" {...robotPress}>{game?.avatar?<Pixel id={game.avatar} copies={game.owned[game.avatar]} size={128}/>:
               <svg viewBox="0 0 32 32" fill="#113949" shapeRendering="crispEdges">
                 <path d="M14 2h4v4h-1v3h9v3h3v4h2v7h-3v3h-5v4h-6v-4h-2v4H9v-4H4v-3H1v-7h2v-4h3V9h9V6h-1z"/>
                 <path fill="#effff8" d="M7 11h18v2h2v11H5V13h2z"/>
                 <path d="M8 14h16v7H8z"/><path fill="#62ffcb" d="M11 16h2v3h-2zm8 0h2v3h-2zM15 3h2v2h-2z"/>
-              </svg>}</div>
+              </svg>}</button>
           </div>
           <div className={css.actions}>
             {notice&&<p className={css.notice} role="status">{notice}</p>}
@@ -139,7 +145,7 @@ export default function Home({rename,admin,userId,client,nickname,children}:{ren
       </div>}
       {tab===2&&now!==undefined&&yearly&&<YearReport client={client} now={now}/>}
       {tab===2&&now!==undefined&&!yearly&&<Records recent={snapshot?.recent??[]} client={client} now={now} refresh={()=>void query()}/>}
-      {tab===3&&<div className="px-3 pb-4"><GamePanel client={client} onUpdate={updateGame}/></div>}
+      {tab===3&&<div className="px-3 pb-4"><GamePanel client={client} onUpdate={updateGame} operationAwards={secrets.discovered}/></div>}
       {tab===4&&<section className={css.section}>
         {admin&&<button className={css.admin} onClick={()=>setTab(5)}>研究室の管理画面 <span>月間集計・CSV　→</span></button>}
         <Personal client={client} rename={name=>{rename(name);void query();}}/>
@@ -148,7 +154,7 @@ export default function Home({rename,admin,userId,client,nickname,children}:{ren
 
         {(Object.keys(themes) as Theme[]).map(t=><button type="button" key={t} data-theme={t}
           className={css.option} aria-pressed={theme===t} disabled={busy}
-          onClick={()=>snapshot?query(t):setPreview(t)}>
+          onClick={()=>{if(snapshot){secrets.theme(t);void query(t);}else setPreview(t);}}>
           <span className={css.thumb}/><b>{t}　{themes[t]}</b>{theme===t&&<span>✓</span>}
         </button>)}
         <section className="mt-5 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-950">
@@ -166,7 +172,7 @@ export default function Home({rename,admin,userId,client,nickname,children}:{ren
         <Reminder client={client}/>
         <InstallGuide/>
         <div className="mt-6 rounded-xl bg-white text-slate-800 p-4 space-y-3">{children}</div>
-        <p className="mt-5 text-center font-mono text-xs tracking-wide opacity-80">LAS v{version}</p>
+        <button type="button" className="mt-5 block w-full text-center font-mono text-xs tracking-wide opacity-80" onClick={()=>secrets.tap('version')}>LAS v{version}</button>
       </section>}
       {admin&&tab===5&&now!==undefined&&<AdminMonth refresh={()=>void query()} client={client} now={now} back={()=>setTab(4)}/>}
       {tab!==0&&<p role="status" className={css.notice}>{notice}</p>}
@@ -174,5 +180,10 @@ export default function Home({rename,admin,userId,client,nickname,children}:{ren
       <nav aria-label="メインメニュー" className={css.nav}>{tabs.map((label,i)=><button key={label} aria-pressed={tab===i||(tab===5&&i===4)}
         onClick={()=>setTab(i)}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden><path d={paths[i]}/></svg>{label}</button>)}</nav>
     </section>
+    <SecretTerminal open={secrets.terminal} close={secrets.closeTerminal} claim={secrets.claim} notifications={secrets.notifications} failure={secrets.failure}/>
+    {!secrets.terminal&&(secrets.notifications.length>0||secrets.failure)&&<aside className={css.discovery} role="status">
+      <div>{secrets.notifications.length>0&&<><b>隠し称号獲得！</b><p>{secrets.notifications.join('・')}</p></>}{secrets.failure&&<p>{secrets.failure}</p>}</div>
+      <button type="button" onClick={secrets.dismiss} aria-label="通知を閉じる">×</button>
+    </aside>}
   </main>;
 }

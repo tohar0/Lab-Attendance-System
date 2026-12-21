@@ -148,3 +148,25 @@
   .dashboard .linkRow h2 {font-size:16px}
   .stats {padding-top:12px}
 }
+
+/* Secret interaction targets retain the existing layout. */
+.brand,.robot {touch-action:none;user-select:none;-webkit-user-select:none}
+.headerDate {margin-left:auto;white-space:nowrap}
+.discovery {position:fixed;z-index:110;inset-inline:12px;bottom:calc(84px + env(safe-area-inset-bottom));max-width:420px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 16px;border:1px solid #73d9a5;border-radius:14px;background:#0b402e;color:#fff;box-shadow:0 6px 22px #143a3460;font-size:14px}
+.discovery b {color:#ffe49a}
+.discovery button {flex:none;min-width:36px;min-height:36px;font-size:20px}
+@media(min-width:900px){.discovery{bottom:24px}}
+@media(prefers-reduced-motion:no-preference){
+  .robot[data-secret-motion=pet] {animation:pet .65s ease-in-out}
+  .robot[data-secret-motion=rapid] {animation:runaway .95s ease-in-out}
+  .robot[data-secret-motion=jump] {animation:flip .95s ease-in-out}
+  .robot[data-secret-motion=gravity] {animation:gravity .85s ease-in-out}
+  .robot[data-secret-motion=sway] {animation:sway .85s ease-in-out}
+  .robot[data-secret-motion=circle] {animation:circle .95s ease-in-out}
+  @keyframes pet {30%{transform:scale(1.08) rotate(-5deg)}70%{transform:rotate(5deg)}}
+  @keyframes runaway {45%{transform:translateX(35%) rotate(12deg)}60%{opacity:.5}100%{transform:none}}
+  @keyframes flip {45%{transform:translateY(-18%) rotate(190deg)}100%{transform:rotate(360deg)}}
+  @keyframes gravity {50%{transform:translateY(25%) scaleY(.8)}80%{transform:translateY(-5%)}}
+  @keyframes sway {25%,75%{transform:rotate(-13deg)}50%{transform:rotate(13deg)}}
+  @keyframes circle {25%{transform:translate(8%,-8%)}50%{transform:translate(16%,0)}75%{transform:translate(8%,8%)}}
+}
