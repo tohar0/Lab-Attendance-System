@@ -85,7 +85,7 @@ export default function Ranking({client}:{client:SupabaseClient}){
       <div className={css.prizes}>{(board?.status==="settled"?prices[period].map((n,i)=>board.rows.find(r=>r.place===i+1)?.stones??n):board?.prizes??prices[period]).map((n,i)=><div key={i}>{i+1}位<b>◆ {n}</b></div>)}</div>
       <p>期間終了後、順位が確定すると研究石を自動で受け取れます。確定後の打刻修正では順位・報酬は変わりません。</p>
       <p>月間上位3人には翌月限定の称号があります。2か月連続で同じ順位（1〜3位）、TOP3、TOP5を達成すると、条件ごとに永久称号を獲得できます。</p>
-      <p>称号の変更は「ガチャ」の「実績」から行えます。</p>
+      <p>称号の変更は「ラボ」の「実績」から行えます。</p>
     </details>
   </section>;
 }

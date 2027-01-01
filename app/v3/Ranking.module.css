@@ -1,17 +1,17 @@
 .board {font-size:14px;padding:0 5% 22px;font-variant-numeric:tabular-nums}
-.board h2 {font-weight:800;font-size:18px;margin-bottom:12px}
+.board h2 {font-weight:800;font-size:18px;margin-bottom:14px}
 .tabs,.period,.person,.prizes {display:flex;align-items:center;justify-content:space-between;gap:6px}
 .tabs {background:color-mix(in srgb,var(--accent) 9%,transparent);padding:4px;border-radius:14px}
-.tabs button {flex:1;padding:10px;border-radius:11px;font-weight:700}
+.tabs button {flex:1;min-height:42px;padding:8px;border-radius:10px;font-weight:700}
 .tabs button[aria-pressed=true] {background:var(--button);color:var(--label)}
 .period {margin:9px 0}
 .period button {min-height:44px;font-weight:bold}
 .period button[aria-label] {width:44px;font-size:24px}
 .board .period button:not([aria-label]):disabled {opacity:1}
 .board small {display:block;font-size:11px}
-.mine {background:linear-gradient(115deg,#073831,#0c6956);color:white;border-radius:15px;padding:15px 18px;display:grid;gap:3px}
+.mine {background:linear-gradient(115deg,var(--button),color-mix(in srgb,var(--button) 87%,var(--label)));color:var(--label);border-radius:15px;padding:15px 18px;display:grid;gap:3px}
 .mine strong {font-size:clamp(16px,4.7cqw,22px)}
-.mine span {color:#ffdc86;font-weight:bold}
+.mine span {color:var(--label);font-weight:bold}
 .board p {margin:10px 0;line-height:1.65}
 .podium {display:flex;flex-wrap:wrap;align-items:stretch;justify-content:center;gap:5px;margin:24px 0 12px}
 .winner {width:calc((100% - 10px)/3);padding:10px 3px;border-radius:14px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:clamp(11px,3.2cqw,15px);border:1px solid #b5c6d8;background:linear-gradient(#edf5fa,#d7e3ec);color:#1e3648}
