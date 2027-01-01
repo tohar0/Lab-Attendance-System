@@ -4,7 +4,7 @@ import {Pixel} from '../Pixel';
 import css from './Ranking.module.css';
 
 type Row={name:string;avatar:number|null;title:string|null;place:number;minutes:number;self:boolean;stones:number};
-type Board={start:string;end:string;status:'live'|'settled'|'pending'|'archive';rows:Row[]};
+type Board={prizes?:number[];start:string;end:string;status:'live'|'settled'|'pending'|'archive';rows:Row[]};
 const labels={live:'集計中',settled:'確定・配布済み',pending:'在室確認待ち',archive:'導入前・報酬なし'};
 const time=(minutes:number)=>Math.floor(minutes/60)+'時間'+String(minutes%60).padStart(2,'0')+'分';
 const prices={week:[30,20,15,10,5],month:[100,70,50,30,10]};
@@ -82,7 +82,7 @@ export default function Ranking({client}:{client:SupabaseClient}){
     <details className={css.rules}>
       <summary>集計ルールと報酬</summary>
       <p>日本時間の{week?'月曜から日曜':'月初から月末'}まで。在室中の時間も含め、合計1分から参加できます。同じ分数は同順位で、次の順位は人数分繰り下がります。</p>
-      <div className={css.prizes}>{prices[period].map((n,i)=><div key={i}>{i+1}位<b>◆ {n}</b></div>)}</div>
+      <div className={css.prizes}>{(board?.status==="settled"?prices[period].map((n,i)=>board.rows.find(r=>r.place===i+1)?.stones??n):board?.prizes??prices[period]).map((n,i)=><div key={i}>{i+1}位<b>◆ {n}</b></div>)}</div>
       <p>期間終了後、順位が確定すると研究石を自動で受け取れます。確定後の打刻修正では順位・報酬は変わりません。</p>
       <p>月間上位3人には翌月限定の称号があります。2か月連続で同じ順位（1〜3位）、TOP3、TOP5を達成すると、条件ごとに永久称号を獲得できます。</p>
       <p>称号の変更は「ガチャ」の「実績」から行えます。</p>

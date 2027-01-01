@@ -8,6 +8,8 @@ import LabStandby from './LabStandby';
 import { characters, Pixel } from './Pixel';
 
 export type Game = {
+  rp?:number; pity?:number; ultra?:number; swaps?:number; vouchers?:number[];
+  missions?:{season:string;track:string;progress:number;goals:number[];prizes:number[];claimed:number[];eligible:boolean}[];
   badges?: {nickname:string;avatar:number|null;title:string|null}[];
   avatar: number | null; title: string | null; count: number; balance: number; minutes: number;
   tickets?: number; milestones?:number[];
@@ -20,6 +22,55 @@ export type Game = {
 };
 const tabs = ['ガチャ','図鑑','実績'] as const;
 const button = 'rounded-xl px-3 py-2 bg-emerald-700 text-white font-bold disabled:opacity-40 cursor-pointer';
+
+type Action='single'|'ten'|'ticket'|'equip'|'exchange'|'voucher'|'claim';
+const costs:Record<string,number>={N:5,R:10,SR:20,SSR:40,UR:75};
+function Research({game:g,busy,submit}:{game:Game;busy:boolean;submit:(action:Action,id?:number)=>void}){
+  const [season,setSeason]=useState('week');
+  const [rank,setRank]=useState('SR');
+  const [choice,choose]=useState(0);
+  const missions=g.missions??[];
+  const ready=missions.reduce((sum,m)=>sum+m.goals.reduce((n,t,i)=>n+(m.eligible&&m.progress>=t&&!m.claimed.includes(i+1)?m.prizes[i]:0),0),0);
+  const card="rounded-xl bg-white border border-emerald-100 p-3 space-y-3";
+  const toggle=(active:boolean)=>'rounded-lg px-3 py-2 font-bold '+(active?'bg-emerald-700 text-white':'bg-emerald-50 text-emerald-900');
+  return <section className="space-y-2 text-xs text-slate-700 text-left">
+    <div className="flex justify-between font-bold text-emerald-800 bg-emerald-50 rounded-xl p-3">
+      <span>SSR以上まで 最大{50-(g.pity??0)}回</span><span>URまで 最大{150-(g.ultra??0)}回</span>
+    </div>
+    {missions.length>0&&<details className={card}>
+      <summary className="font-bold cursor-pointer">研究ミッション　{ready>0?'◆ '+ready+' 受取可能':'週間・月間'}</summary>
+      <div className="flex gap-2">{['week','month'].map((s,i)=><button key={s} className={toggle(s===season)} onClick={()=>setSeason(s)}>{i?'月間':'週間'}</button>)}</div>
+      {missions.filter(m=>m.season===season).map(m=><div key={m.track}>
+        <div className="flex justify-between"><b>{m.track}</b><span>{m.progress}{m.track.endsWith('人数')?'人':m.track.endsWith('日数')?'日':'時間'}</span></div>
+        <div className="flex gap-1 mt-1">{m.goals.map((t,i)=>{
+          const start=m.goals[i-1]??0;
+          return <div key={t} className="flex-1 text-center">
+            <div className="h-2 rounded-full bg-slate-100 overflow-hidden mb-1"><div className="bg-emerald-500 h-full" style={{width:Math.max(0,Math.min(100,100*(m.progress-start)/(t-start)))+'%'}}/></div>
+            {t} <span className="text-emerald-700">{m.claimed.includes(i+1)?'✓':'◆'+m.prizes[i]}</span>
+          </div>;
+        })}</div>
+      </div>)}
+      <p>期間内に入室すると共同報酬も受け取れます。毎週月曜・毎月1日の午前0時に更新。更新前に受け取ってください。</p>
+      <button className={button+' w-full'} disabled={busy||!ready} onClick={()=>submit('claim')}>週間・月間まとめて受け取る ◆{ready}</button>
+    </details>}
+    <details className={card}>
+      <summary className="font-bold cursor-pointer">相棒交換所　{g.rp} RP</summary>
+      <p>研究石でガチャを1回引くと1 RP。所持済みの相棒も交換できます。</p>
+      <div className="flex flex-wrap gap-1">{Object.keys(costs).map(r=><button key={r} className={toggle(rank===r)} onClick={()=>{setRank(r);choose(0)}}>{r}</button>)}</div>
+      <select className="w-full p-2 rounded-lg border" value={choice} onChange={e=>choose(Number(e.target.value))}>
+        <option value={0}>相棒を選択</option>
+        {Object.entries(characters).filter(([,c])=>c.rank===rank).map(([id,c])=><option key={id} value={id}>{c.name}（{g.owned[Number(id)]??0}体）</option>)}
+      </select>
+      {choice>0&&<div className="flex items-center gap-2"><Pixel id={choice} size={72}/>{characters[choice].description}</div>}
+      <button className={button+' w-full'} disabled={!choice||busy||(g.rp??0)<costs[rank]} onClick={()=>{if(confirm(characters[choice].name+'を'+costs[rank]+' RPで交換しますか？'))submit('exchange',choice)}}>{costs[rank]} RPで交換</button>
+    </details>
+    <details className={card}>
+      <summary className="font-bold cursor-pointer">未所持確定券　{g.vouchers?.reduce((a,b)=>a+b,0)}枚</summary>
+      <p>累計入室25・75日でSR以上、50日でSSR以上、100日でUR。100日ごとに繰り返します。対象のうち低いレアリティから未所持の相棒を抽選します。</p>
+      {g.vouchers?.map((n,i)=><button key={i} className={button+' w-full'} disabled={busy||!n} onClick={()=>submit('voucher',i+1)}>{['SR以上','SSR以上','UR'][i]} 未所持確定券を使う（{n}枚）</button>)}
+    </details>
+  </section>;
+}
 
 function RewardSummary({ rewards: r, tickets = 0, milestones=[5,10,15] }: Pick<Game, 'rewards'|'tickets'|'milestones'>) {
   if (!r) return null;
@@ -146,18 +197,18 @@ export default function GamePanel({ player,client,onUpdate,operationAwards=[] }:
   const group=(a:Game['awards'][number])=>a.hidden?'隠し':a.limited?'期間限定':a.ranking?'ランキング':titleGroup(a.category);
   const groups=['すべて',...new Set(normal.map(group)),'隠し',...(limited.length?['期間限定']:[])];
   const visible=(a:Game['awards'][number])=>category==='すべて'||group(a)===category;
-  async function submit(operation: 'single'|'ten'|'ticket'|'equip') {
+  async function submit(operation:Action,id?:number) {
     if (!game || busy || show) return;
     setBusy(true);
     setMessage('');
-    const args={operation,chosen:avatar,badge:title,expected:game.count};
+    const args={operation,chosen:id??avatar,badge:title,expected:game.count};
     const { data,error } = legacy
       ? await client.rpc('lab_game',{...args,player,passcode:pin})
       : await client.rpc('las_game',args);
     setBusy(false);
     setPin('');
     if (error) {
-      setMessage(error.message.includes('bad_pin') ? '個人PINを確認してください。' :
+      setMessage(error.message.includes('complete_pool')?'対象の相棒はすべて所持しています。券は残ります。':error.message.includes('bad_pin') ? '個人PINを確認してください。' :
         '更新できませんでした。再読み込みして残高と実績をご確認ください。');
       return;
     }
@@ -167,7 +218,7 @@ export default function GamePanel({ player,client,onUpdate,operationAwards=[] }:
     setTitle(data.title);
     if (operation!=='equip' && data.results.length) setShow(data.results);
     const gained = (data as Game).awards.filter(a=>a.unlocked && !game.awards.some(b=>b.unlocked && b.name===a.name));
-    setMessage(operation==='equip' ? 'プロフィールを更新しました。' :
+    setMessage(operation==='claim'?'研究石を'+data.received+'個受け取りました。':operation==='equip' ? 'プロフィールを更新しました。' :
       gained.length ? '称号獲得！ '+gained.map(a=>a.name).join('・') : '図鑑に追加しました。');
   }
 
@@ -195,12 +246,13 @@ export default function GamePanel({ player,client,onUpdate,operationAwards=[] }:
         </div>
         {!game.results.length && <LabStandby/>}
         {game.results.length>0 && <Collection key={game.count} results={game.results} owned={game.owned} busy={busy} avatar={avatar}/>}
+        {game.rp!==undefined&&<Research game={game} busy={busy} submit={submit}/>}
         <RewardSummary milestones={game.milestones} rewards={game.rewards} tickets={game.tickets}/>
         <p>在室30分で研究石1個。退室後に反映します。</p>
-        <p className="text-xs">次の1個まであと{30-game.minutes}分 ・ 累計{game.count}回</p>
+        <p className="text-xs">次の1個まであと{30-game.minutes}分 ・ 累計{game.count-(game.swaps??0)}回</p>
         {game.balance<0 && <p>打刻修正で使用済みの石が獲得数を超えています。次回獲得分から精算します。</p>}
         {!game.results.length && <DropRates/>}
-        <p className="text-xs">10連も同じ確率で抽選。重複は図鑑に加算されます。</p>
+        <p className="text-xs">{game.rp!==undefined?'10連の最後はSR 96%・SSR 3%・UR 1%。研究石での抽選は50回以内にSSR以上、150回以内にURが確定。各対象を引くとカウントがリセットされます。券・交換は対象外。':'10連も同じ確率で抽選。'}重複は図鑑に加算されます。</p>
       </> : tab==='図鑑' ? <>
         <Collection owned={game.owned} busy={busy} avatar={avatar} select={setAvatar}/>
       </> : <>

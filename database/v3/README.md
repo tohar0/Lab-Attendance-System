@@ -6,16 +6,17 @@
 
 | 環境 | 手順 |
 |---|---|
-| 024まで適用済み | 025_operation_titles.sql を実行する。 |
-| 023まで適用済み | 024_collection_titles.sql → 025_operation_titles.sql を実行する。 |
-| 022まで適用済み | 023_lab_trio.sql → 024_collection_titles.sql → 025_operation_titles.sql を実行する。 |
-| 021まで適用済み | 022_scheduled_delivery.sql → 023_lab_trio.sql → 024_collection_titles.sql → 025_operation_titles.sql を実行する。|
-| 020まで適用済み | 021_admin_visibility.sql → 022_scheduled_delivery.sql → 023_lab_trio.sql → 024_collection_titles.sql → 025_operation_titles.sql を実行する。|
-| 019まで適用済み | 020_claim_gifts.sql → 021_admin_visibility.sql → 022_scheduled_delivery.sql → 023_lab_trio.sql → 024_collection_titles.sql → 025_operation_titles.sql を実行する。|
-| 018まで適用済み | 019_title_history.sql → 020_claim_gifts.sql → 021_admin_visibility.sql → 022_scheduled_delivery.sql → 023_lab_trio.sql → 024_collection_titles.sql → 025_operation_titles.sql を実行する。|
-| 017まで適用済み | 018_titles.sql → 019_title_history.sql → 020_claim_gifts.sql → 021_admin_visibility.sql → 022_scheduled_delivery.sql → 023_lab_trio.sql → 024_collection_titles.sql → 025_operation_titles.sql を実行する。|
-| 016まで適用済み | 017_member_stats.sql → 018_titles.sql → 019_title_history.sql → 020_claim_gifts.sql → 021_admin_visibility.sql → 022_scheduled_delivery.sql → 023_lab_trio.sql → 024_collection_titles.sql → 025_operation_titles.sql を実行する。|
-| 015まで適用済み | 016_community.sql の後に 017_member_stats.sql → 018_titles.sql → 019_title_history.sql → 020_claim_gifts.sql → 021_admin_visibility.sql → 022_scheduled_delivery.sql → 023_lab_trio.sql → 024_collection_titles.sql → 025_operation_titles.sql を実行する。|
+| 025まで適用済み | 026_research.sql を実行する。 |
+| 024まで適用済み | 025_operation_titles.sql → 026_research.sql を実行する。 |
+| 023まで適用済み | 024_collection_titles.sql → 025_operation_titles.sql → 026_research.sql を実行する。 |
+| 022まで適用済み | 023_lab_trio.sql → 024_collection_titles.sql → 025_operation_titles.sql → 026_research.sql を実行する。 |
+| 021まで適用済み | 022_scheduled_delivery.sql → 023_lab_trio.sql → 024_collection_titles.sql → 025_operation_titles.sql → 026_research.sql を実行する。|
+| 020まで適用済み | 021_admin_visibility.sql → 022_scheduled_delivery.sql → 023_lab_trio.sql → 024_collection_titles.sql → 025_operation_titles.sql → 026_research.sql を実行する。|
+| 019まで適用済み | 020_claim_gifts.sql → 021_admin_visibility.sql → 022_scheduled_delivery.sql → 023_lab_trio.sql → 024_collection_titles.sql → 025_operation_titles.sql → 026_research.sql を実行する。|
+| 018まで適用済み | 019_title_history.sql → 020_claim_gifts.sql → 021_admin_visibility.sql → 022_scheduled_delivery.sql → 023_lab_trio.sql → 024_collection_titles.sql → 025_operation_titles.sql → 026_research.sql を実行する。|
+| 017まで適用済み | 018_titles.sql → 019_title_history.sql → 020_claim_gifts.sql → 021_admin_visibility.sql → 022_scheduled_delivery.sql → 023_lab_trio.sql → 024_collection_titles.sql → 025_operation_titles.sql → 026_research.sql を実行する。|
+| 016まで適用済み | 017_member_stats.sql → 018_titles.sql → 019_title_history.sql → 020_claim_gifts.sql → 021_admin_visibility.sql → 022_scheduled_delivery.sql → 023_lab_trio.sql → 024_collection_titles.sql → 025_operation_titles.sql → 026_research.sql を実行する。|
+| 015まで適用済み | 016_community.sql の後に 017_member_stats.sql → 018_titles.sql → 019_title_history.sql → 020_claim_gifts.sql → 021_admin_visibility.sql → 022_scheduled_delivery.sql → 023_lab_trio.sql → 024_collection_titles.sql → 025_operation_titles.sql → 026_research.sql を実行する。|
 | 014まで適用済み | 015_ranking.sql → 016_community.sql → 017_member_stats.sql → 018_titles.sql → 019_title_history.sql → 020_claim_gifts.sql → 021_admin_visibility.sql → 022_scheduled_delivery.sql → 023_lab_trio.sql → 024_collection_titles.sql → 025_operation_titles.sql の順に実行する。 |
 | 013まで適用済み | 014_personal.sql → 015_ranking.sql → 016_community.sql → 017_member_stats.sql → 018_titles.sql → 019_title_history.sql → 020_claim_gifts.sql → 021_admin_visibility.sql → 022_scheduled_delivery.sql → 023_lab_trio.sql → 024_collection_titles.sql → 025_operation_titles.sql の順に実行する。 |
 | 012まで適用済み | 013_grant_reason.sql → 014_personal.sql → 015_ranking.sql → 016_community.sql → 017_member_stats.sql → 018_titles.sql → 019_title_history.sql → 020_claim_gifts.sql → 021_admin_visibility.sql → 022_scheduled_delivery.sql → 023_lab_trio.sql → 024_collection_titles.sql → 025_operation_titles.sql の順に実行する。 |
@@ -154,3 +155,7 @@ CSVは検索条件によらず選択月の全員分を出力する。番号は�
 024 適用済みの環境で [025_operation_titles.sql](025_operation_titles.sql) を実行する。既存の打刻・研究石・相棒・称号は変更しない。隠し No.35〜60 の26種類を追加し、発見済みの操作だけを本人のアカウントに保存する。未獲得の称号と条件は一般ユーザーの実績には表示しない。RPC はメール認証済みかつ停止されていない登録メンバー本人に限定する。操作の判定はブラウザ側であり、称号のみ（石・券・打刻・管理権限なし）の遊び要素として扱う。
 
 適用後、Preview でロゴ連打、相棒の長押し、スワイプ、隠し端末コマンド、獲得後の実績と装備、再ログイン後の保持を確認してから本番へ反映する。未適用時は隠し操作を保存せず、通常機能は動作する。管理用の全条件は [カタログ](../../docs/catalog.html) に記載する。
+
+## 3.4.0 — 研究ミッションと相棒交換所
+
+025 適用後に [026_research.sql](026_research.sql) を全文実行。RPと天井は導入後の研究石による抽選から集計する。未所持確定券は既存の累計入室日数を含む。交換・券ではRPと天井は変化しない。ミッションは期間中に入室してガチャ画面から受け取る。確定済みランキングの報酬は変更しない。

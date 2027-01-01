@@ -4,7 +4,7 @@ const req=require('module').createRequire(process.cwd()+'/package.json'),ts=req(
 require.extensions['.css']=m=>m.exports={};
 require.extensions['.tsx']=(m,p)=>m._compile(ts.transpileModule(fs.readFileSync(p,'utf8'),{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020,esModuleInterop:true}}).outputText,p);
 require.extensions['.ts']=require.extensions['.tsx'];
-const {Pixel,characters:c}=req('./app/Pixel.tsx'),ids=Object.keys(c).map(Number),sql=fs.readFileSync('database/v3/024_collection_titles.sql','utf8'),rank=fs.readFileSync('database/v3/019_title_history.sql','utf8');
+const {Pixel,characters:c}=req('./app/Pixel.tsx'),ids=Object.keys(c).map(Number),sql=fs.readFileSync('database/v3/026_research.sql','utf8'),rank=fs.readFileSync('database/v3/019_title_history.sql','utf8');
 const groups=['N','R','SR','SSR','UR'],colors=['#267653','#156caa','#8144b6','#a56207','#b63772'];
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;');
 let assets='',cards='',aw=[];

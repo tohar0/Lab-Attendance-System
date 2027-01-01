@@ -277,8 +277,9 @@ async function inspect(fresh){
     await checkSet([9,22,23,32,33,53,54,177,178,179],'レアリティ別',['伝説の立会人']);
     await checkSet(Array.from({length:20},(_,i)=>120+i*3),'ロボット別',['プロちゃんと同じ景色']);
     const html=await readFile(new URL('../../docs/catalog.html',import.meta.url),'utf8');
-    const gameSql=trio.split('function las.game_for')[1];
-    const pools=[...gameSql.matchAll(/(?:normal_pool constant int\[\] :=|then|else) array\[([\d,\s]+)\]/g)];
+    const release=await readFile(new URL('026_research.sql',import.meta.url),'utf8');
+    const gameSql=release.split('function las.game_for')[1];
+    const pools=[...gameSql.matchAll(/(?:\w+_pool constant int\[\] :=) array\[([\d,\s]+)\]/g)];
     assert.equal(pools.length,5);
     for(const [index,rank] of ['N','R','SR','SSR','UR'].entries()){
       const ids=[...html.matchAll(/<article data-cat="(\w+)"[^\n]*?<small>ID (\d+)<\/small>/g)]
@@ -347,11 +348,39 @@ async function inspect(fresh){
     assert.equal(finished.awards.filter(a=>a.hiddenNo>=35).length,26);
     assert.equal(finished.awards.some(a=>a.hiddenNo===60&&a.unlocked),true);
     await db.exec('reset role');
+    await db.exec(release); await db.exec(release);
     const catalogAwards=(await db.query(`select las.member_awards('${member}',array[9,1,1,1,1,1] ||
       array(select n from generate_series(1,400) n where n<>6),9999,99999,$1::text[]) as awards`,[calendar])).rows[0].awards;
     const sections=[catalogAwards.filter(a=>!a.hidden&&!a.ranking).concat(catalogAwards.filter(a=>a.ranking&&!a.limited)),
       catalogAwards.filter(a=>a.hidden),catalogAwards.filter(a=>a.limited)];
     assert.deepEqual(entries.map(m=>[Number(m[2]),m[3]]),sections.flatMap(group=>group.map((a,i)=>[a.hiddenNo??i+1,a.name])));
+    await db.exec(`update las.players set pity=49,ultra=141,rp=75 where member_id='${member}';
+      insert into las.punches(user_id,entered,stamped) values ('${member}',true,now());`);
+    const play=async (op='view',count=null,id=null)=>(await rows(`select las.game_for('${member}','${op}',${id},null,${count}) as g`))[0].g;
+    const reward=await play('claim');
+    assert(reward.received>0);
+    assert.equal((await play('claim')).received,0);
+    const swap=await play('exchange',reward.count,194);
+    assert.equal(swap.rp,0);
+    assert.equal(swap.balance,reward.balance);
+    await assert.rejects(play('exchange',reward.count,194),/stale_draw/);
+    await assert.rejects(play('exchange',swap.count,194),/invalid_exchange/);
+    await db.exec(`insert into las.mission_claims values ('${member}','test',current_date,'test',1,100000)`);
+    const preTen=await play();
+    const ten=await play('ten',preTen.count);
+    assert.equal(ten.balance,preTen.balance-100);
+    assert.equal(ten.rp,10);
+    const pool=i=>pools[i][1].split(',').map(Number);
+    assert([...pool(3),...pool(4)].includes(ten.results[0]));
+    assert(ten.results.some(x=>pool(4).includes(x)));
+    assert([...pool(2),...pool(3),...pool(4)].includes(ten.results[9]));
+    assert.equal((await play()).balance,ten.balance);
+    await db.exec(`insert into las.punches(user_id,entered,stamped) select '${member}',true,now()-i*interval '1 day' from generate_series(1,100) i`);
+    const voucherDraw=await play('voucher',ten.count,3);
+    assert(pool(4).includes(voucherDraw.results[0])&&!ten.owned[voucherDraw.results[0]]);
+    assert.equal(voucherDraw.rp,10);
+    assert.equal((await play()).balance,voucherDraw.balance);
+    await assert.rejects(play('voucher',voucherDraw.count,3),/low_tickets/);
     return catalog;
   }finally{await db.close();}
 }

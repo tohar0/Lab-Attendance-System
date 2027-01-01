@@ -25,6 +25,7 @@ function SpecialReveal({ id }: { id: number }) {
       <strong>ACCEPTED</strong>
     </div>;
   }
+  if (id>=190 && id<=194) return <div className={styles.gold} role="status">{['♥　心、起動','✧　黄金の道標','◉　第三の眼','◆　魂の一打','🔥　不死鳥の軌跡'][id-190]}</div>;
   if (id === 177) return <div className={styles.gold} role="status">「見えた？」　◆　共同注意</div>;
   if (id === 178) return <div className={styles.gold} role="status">♫　ENCORE！　♫</div>;
   if (id === 179) return <div className={styles.gold} role="status">🏁　DRIFT　#07</div>;
