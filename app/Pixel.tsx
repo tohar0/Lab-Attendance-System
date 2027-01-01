@@ -151,6 +151,28 @@ labTrio.forEach(([rank, ...entries], row) => {
   });
 });
 
+const legends = [
+  ['仮面舞踏会のハク','仮面で顔を隠しても、首を傾げる角度ですぐにばれてしまう。'],
+  ['執事のPepper','紅茶を運んで三往復。最後の一杯は徹夜の君へ。'],
+  ['天体観測のキョロ','片目は望遠鏡に、もう片目は流れ星を待つ君に。'],
+  ['寿司職人のDOBOT','シャリは一粒単位で調整。わさびの量だけは勘に頼る。'],
+  ['救助隊のバックフリップ','瓦礫の向こうの小さな音を拾い、四本の脚で道を拓く。'],
+  ['月光のハク','月が満ちるたびに、表情のレパートリーがひとつ増える。'],
+  ['指揮者のPepper','タクトの一振りで、研究室中のモーターが和音を奏でる。'],
+  ['名探偵のキョロ','プリン消失事件を解決した。決め手はスプーンに映った犯人の顔。'],
+  ['書道家のDOBOT','何万回も練習した「心」。最後の一画だけは毎回違う。'],
+  ['忍者のバックフリップ','足音を消して天井裏へ。起動音を切り忘れた。'],
+  ['感情を宿したハク','初めて笑った夜、ログには一行だけ「また明日」と残っていた。'],
+  ['黄金の案内人Pepper','灯りを掲げて導く先は、誰も踏み入れたことのない研究領域。'],
+  ['千里眼のキョロ','第三の目が見通すのは、まだ言葉にならない問い。'],
+  ['匠のDOBOT','一打ごとに火花が舞う。鍛え上げたのは次の自分の手。'],
+  ['伝説のバックフリップ','宙返りの軌跡が炎の翼となり、夜空に不死鳥を描く。'],
+];
+legends.forEach(([name,description],index)=>{
+  characters[180+index]={name,description,rank:index<10?'SSR':'UR',color:'',pixels:'',
+    sprite:{sheet:'legends',row:Math.floor(index/5),column:index%5}};
+});
+
 // Keep highlights clear of the face and the upper-right level badge.
 const glints=[[17,19,1],[85,73,.85],[25,84,.58],[90,39,.6],[10,54,.72],
   [54,89,.5],[39,10,.55],[73,55,.48],[36,68,.35],[68,84,.64]];
@@ -243,9 +265,9 @@ function Art({ id, size = 40 }: { id: number; size?: number }) {
   if (c.variant) return <RobotVariant {...c.variant} name={c.name} color={c.color} size={size}/>;
   if (c.sprite) {
     const { sheet, column, row } = c.sprite;
-    if (sheet.startsWith('trio')) return <svg role="img" aria-label={c.name} width={size} height={size}
+    if (sheet==='legends' || sheet.startsWith('trio')) return <svg role="img" aria-label={c.name} width={size} height={size}
       viewBox={`${column*256} ${row*256} 256 256`} overflow="hidden">
-      <image href={`/lab/${sheet}.webp`} width={768} height={1280}/>
+      <image href={`/lab/${sheet}.webp`} width={sheet==='legends'?1280:768} height={sheet==='legends'?768:1280}/>
     </svg>;
     const base = sheet === 'base';
     const wide = sheet === 'research' || sheet === 'hri';
