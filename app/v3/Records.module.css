@@ -2,10 +2,10 @@
 .records button {min-height:42px;border-radius:11px;font-weight:650}
 .heading,.day,.chart>div,.visit,.editor fieldset>div {display:flex;align-items:center;justify-content:space-between;gap:6px}
 .heading {padding:4px 0 16px}
-.heading h2 {font-size:20px;font-weight:800}
+.heading h2 {font-size:18px;font-weight:800}
 .heading button {width:46px;background:color-mix(in srgb,var(--accent) 9%,transparent);color:var(--accent)}
 .heading button[aria-label] {font:24px system-ui}
-.totals {display:grid;grid-template-columns:1.15fr .77fr 1.08fr;text-align:center;background:var(--button);color:var(--label);padding:18px 0;border-radius:16px;font-size:clamp(11px,3cqw,14px)}
+.totals {display:grid;grid-template-columns:1.15fr .77fr 1.08fr;text-align:center;background:linear-gradient(115deg,var(--button),color-mix(in srgb,var(--button) 87%,var(--label)));color:var(--label);padding:18px 0;border-radius:16px;font-size:clamp(11px,3cqw,14px)}
 .totals div+div {border-left:1px solid currentColor}
 .totals strong {display:block;margin-top:5px;font-size:clamp(13px,4cqw,22px);letter-spacing:-.04em}
 .chart {padding:20px 0 12px;font-weight:650}

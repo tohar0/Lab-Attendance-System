@@ -20,55 +20,25 @@ export type Game = {
   results: number[]; owned: Record<number,number>;
   awards: { name: string | null; unlocked: boolean; hidden: boolean; hiddenNo?:number|null; limited?:boolean; wins?:number|null; ranking?:boolean; category?:string; hint: string }[];
 };
-const tabs = ['ガチャ','図鑑','実績'] as const;
-const button = 'rounded-xl px-3 py-2 bg-emerald-700 text-white font-bold disabled:opacity-40 cursor-pointer';
+const tabs = ['ガチャ','交換所','図鑑','実績'] as const;
+const button = 'rounded-xl min-h-11 px-3 py-2 bg-emerald-700 text-white font-bold disabled:opacity-40 cursor-pointer';
 
-type Action='single'|'ten'|'ticket'|'equip'|'exchange'|'voucher'|'claim';
+type Action='single'|'ten'|'ticket'|'equip'|'exchange'|'voucher';
 const costs:Record<string,number>={N:5,R:10,SR:20,SSR:40,UR:75};
-function Research({game:g,busy,submit}:{game:Game;busy:boolean;submit:(action:Action,id?:number)=>void}){
-  const [season,setSeason]=useState('week');
+function Exchange({game:g,busy,submit}:{game:Game;busy:boolean;submit:(action:Action,id?:number)=>void}){
   const [rank,setRank]=useState('SR');
   const [choice,choose]=useState(0);
-  const missions=g.missions??[];
-  const ready=missions.reduce((sum,m)=>sum+m.goals.reduce((n,t,i)=>n+(m.eligible&&m.progress>=t&&!m.claimed.includes(i+1)?m.prizes[i]:0),0),0);
-  const card="rounded-xl bg-white border border-emerald-100 p-3 space-y-3";
-  const toggle=(active:boolean)=>'rounded-lg px-3 py-2 font-bold '+(active?'bg-emerald-700 text-white':'bg-emerald-50 text-emerald-900');
-  return <section className="space-y-2 text-xs text-slate-700 text-left">
-    <div className="flex justify-between font-bold text-emerald-800 bg-emerald-50 rounded-xl p-3">
-      <span>SSR以上まで 最大{50-(g.pity??0)}回</span><span>URまで 最大{150-(g.ultra??0)}回</span>
-    </div>
-    {missions.length>0&&<details className={card}>
-      <summary className="font-bold cursor-pointer">研究ミッション　{ready>0?'◆ '+ready+' 受取可能':'週間・月間'}</summary>
-      <div className="flex gap-2">{['week','month'].map((s,i)=><button key={s} className={toggle(s===season)} onClick={()=>setSeason(s)}>{i?'月間':'週間'}</button>)}</div>
-      {missions.filter(m=>m.season===season).map(m=><div key={m.track}>
-        <div className="flex justify-between"><b>{m.track}</b><span>{m.progress}{m.track.endsWith('人数')?'人':m.track.endsWith('日数')?'日':'時間'}</span></div>
-        <div className="flex gap-1 mt-1">{m.goals.map((t,i)=>{
-          const start=m.goals[i-1]??0;
-          return <div key={t} className="flex-1 text-center">
-            <div className="h-2 rounded-full bg-slate-100 overflow-hidden mb-1"><div className="bg-emerald-500 h-full" style={{width:Math.max(0,Math.min(100,100*(m.progress-start)/(t-start)))+'%'}}/></div>
-            {t} <span className="text-emerald-700">{m.claimed.includes(i+1)?'✓':'◆'+m.prizes[i]}</span>
-          </div>;
-        })}</div>
-      </div>)}
-      <p>期間内に入室すると共同報酬も受け取れます。毎週月曜・毎月1日の午前0時に更新。更新前に受け取ってください。</p>
-      <button className={button+' w-full'} disabled={busy||!ready} onClick={()=>submit('claim')}>週間・月間まとめて受け取る ◆{ready}</button>
-    </details>}
-    <details className={card}>
-      <summary className="font-bold cursor-pointer">相棒交換所　{g.rp} RP</summary>
+  const toggle=(active:boolean)=>'flex-1 rounded-lg px-1 min-h-11 text-xs font-bold '+(active?'bg-emerald-700 text-white':'bg-emerald-50 text-emerald-900');
+  return <section className="rounded-xl bg-emerald-50/50 border border-emerald-100 p-3 space-y-3 text-sm">
+      <div className="flex justify-between font-bold text-emerald-900"><h3>相棒交換所</h3><span>所持 {g.rp} RP</span></div>
       <p>研究石でガチャを1回引くと1 RP。所持済みの相棒も交換できます。</p>
-      <div className="flex flex-wrap gap-1">{Object.keys(costs).map(r=><button key={r} className={toggle(rank===r)} onClick={()=>{setRank(r);choose(0)}}>{r}</button>)}</div>
-      <select className="w-full p-2 rounded-lg border" value={choice} onChange={e=>choose(Number(e.target.value))}>
+      <div className="flex flex-wrap gap-1">{Object.keys(costs).map(r=><button key={r} aria-pressed={rank===r} className={toggle(rank===r)} onClick={()=>{setRank(r);choose(0)}}>{r}</button>)}</div>
+      <select aria-label="交換する相棒" className="w-full min-h-11 p-2 rounded-lg border bg-white text-base" value={choice} onChange={e=>choose(Number(e.target.value))}>
         <option value={0}>相棒を選択</option>
         {Object.entries(characters).filter(([,c])=>c.rank===rank).map(([id,c])=><option key={id} value={id}>{c.name}（{g.owned[Number(id)]??0}体）</option>)}
       </select>
       {choice>0&&<div className="flex items-center gap-2"><Pixel id={choice} size={72}/>{characters[choice].description}</div>}
       <button className={button+' w-full'} disabled={!choice||busy||(g.rp??0)<costs[rank]} onClick={()=>{if(confirm(characters[choice].name+'を'+costs[rank]+' RPで交換しますか？'))submit('exchange',choice)}}>{costs[rank]} RPで交換</button>
-    </details>
-    <details className={card}>
-      <summary className="font-bold cursor-pointer">未所持確定券　{g.vouchers?.reduce((a,b)=>a+b,0)}枚</summary>
-      <p>累計入室25・75日でSR以上、50日でSSR以上、100日でUR。100日ごとに繰り返します。対象のうち低いレアリティから未所持の相棒を抽選します。</p>
-      {g.vouchers?.map((n,i)=><button key={i} className={button+' w-full'} disabled={busy||!n} onClick={()=>submit('voucher',i+1)}>{['SR以上','SSR以上','UR'][i]} 未所持確定券を使う（{n}枚）</button>)}
-    </details>
   </section>;
 }
 
@@ -130,7 +100,7 @@ export function AdminGachaDemo(){
                   onClick={()=>setIds(ids)}>{label}</button>)}
             </div>
           </details>
-          <button type="button" className="p-2" aria-pressed={!!audio} onClick={toggleAudio}>
+          <button type="button" className="px-3 min-h-10 bg-slate-50 rounded-full" aria-pressed={!!audio} onClick={toggleAudio}>
             効果音 {audio?'ON':'OFF'}
           </button>
         </div>
@@ -212,48 +182,61 @@ export default function GamePanel({ player,client,onUpdate,operationAwards=[] }:
         '更新できませんでした。再読み込みして残高と実績をご確認ください。');
       return;
     }
+    if(operation==='exchange') setTab('ガチャ');
     setGame(data);
     onUpdate?.(data);
     setAvatar(data.avatar);
     setTitle(data.title);
     if (operation!=='equip' && data.results.length) setShow(data.results);
     const gained = (data as Game).awards.filter(a=>a.unlocked && !game.awards.some(b=>b.unlocked && b.name===a.name));
-    setMessage(operation==='claim'?'研究石を'+data.received+'個受け取りました。':operation==='equip' ? 'プロフィールを更新しました。' :
+    setMessage(operation==='equip' ? 'プロフィールを更新しました。' :
       gained.length ? '称号獲得！ '+gained.map(a=>a.name).join('・') : '図鑑に追加しました。');
   }
 
   return <section className="rounded-2xl bg-white border border-emerald-100 overflow-hidden shadow-sm text-sm text-slate-700">
-    <div className="flex gap-3 items-center p-4 bg-emerald-950 text-white">
+    <div className="flex gap-2 items-center p-3 sm:p-5 bg-linear-to-br from-emerald-950 via-emerald-900 to-teal-700 text-white">
       <div className="bg-emerald-100 rounded-xl">{avatar ? <Pixel id={avatar} copies={game.owned[avatar]} size={64}/> :
         <span className="grid size-16 place-items-center text-3xl text-emerald-400">?</span>}</div>
       <div className="flex-1">
         <p className="text-amber-300 text-xs font-bold">{unlocked.some(a=>a.name===title) && title || '称号未設定'}</p>
         <b>{avatar ? characters[avatar]?.name : '相棒を選ぼう'}</b>
-        <p className="text-xs text-emerald-200">{changed ? '変更プレビュー' : '研究室コレクション'}</p>
+        <p className="text-xs text-emerald-200">{changed ? '変更プレビュー' : 'ラボ'}</p>
       </div>
       <div className="text-right"><div className="text-xs text-emerald-200">◆ 研究石</div>
-        <strong className="text-2xl">{game.balance}</strong></div>
+        <strong className="text-xl tabular-nums">{game.balance}</strong>
+        {game.rp!==undefined&&<div className="text-xs font-bold text-amber-200">{game.rp} RP</div>}</div>
     </div>
-    <div className="flex p-2 gap-1">{tabs.map(t=><button key={t} disabled={busy||!!show}
-      className={'flex-1 py-2 rounded-lg font-bold cursor-pointer '+(tab===t?'bg-emerald-100 text-emerald-800':'hover:bg-slate-50')}
-      aria-expanded={tab===t} onClick={()=>{setAvatar(game.avatar);setTitle(game.title);setTab(t===tab?undefined:t);setMessage('');setPin('')}}>{t}</button>)}</div>
+    <div className="flex m-3 p-1 gap-1 bg-emerald-50 rounded-xl">{tabs.filter(t=>t!=='交換所'||game.rp!==undefined).map(t=><button key={t} disabled={busy||!!show}
+      className={'flex-1 min-h-11 text-[13px] rounded-lg font-bold cursor-pointer '+(tab===t?'bg-emerald-700 text-white shadow-sm':'hover:bg-white')}
+      aria-expanded={tab===t} onClick={()=>{setAvatar(game.avatar);setTitle(game.title);setTab(legacy&&t===tab?undefined:t);setMessage('');setPin('')}}>{t}</button>)}</div>
     {tab && <div className="px-4 pb-4 space-y-3">
       {show ? <LabBoot ids={show} demo={false} audio={audio} owned={game.owned} finish={finish}/> : tab==='ガチャ' ? <>
-        <div className="flex justify-end text-xs">
-          <button type="button" className="p-2" aria-pressed={!!audio} disabled={busy} onClick={toggleAudio}>
+        <div className="flex justify-between items-center text-xs">
+          <b className="text-emerald-900">{game.rp!==undefined?'10連でSR以上1体確定':'相棒ガチャ'}</b>
+          <button type="button" className="px-3 min-h-10 bg-slate-50 rounded-full" aria-pressed={!!audio} disabled={busy} onClick={toggleAudio}>
             効果音 {audio?'ON':'OFF'}
           </button>
         </div>
         {!game.results.length && <LabStandby/>}
         {game.results.length>0 && <Collection key={game.count} results={game.results} owned={game.owned} busy={busy} avatar={avatar}/>}
-        {game.rp!==undefined&&<Research game={game} busy={busy} submit={submit}/>}
-        <RewardSummary milestones={game.milestones} rewards={game.rewards} tickets={game.tickets}/>
-        <p>在室30分で研究石1個。退室後に反映します。</p>
-        <p className="text-xs">次の1個まであと{30-game.minutes}分 ・ 累計{game.count-(game.swaps??0)}回</p>
-        {game.balance<0 && <p>打刻修正で使用済みの石が獲得数を超えています。次回獲得分から精算します。</p>}
-        {!game.results.length && <DropRates/>}
-        <p className="text-xs">{game.rp!==undefined?'10連の最後はSR 96%・SSR 3%・UR 1%。研究石での抽選は50回以内にSSR以上、150回以内にURが確定。各対象を引くとカウントがリセットされます。券・交換は対象外。':'10連も同じ確率で抽選。'}重複は図鑑に加算されます。</p>
-      </> : tab==='図鑑' ? <>
+        {game.rp!==undefined&&<div className="space-y-2 text-xs">
+          <div className="grid grid-cols-2 gap-2">
+            {([['SSR以上',game.pity??0,50],['UR',game.ultra??0,150]] as const).map(([name,n,max])=>
+              <div key={name} className="rounded-xl p-3 bg-slate-50">
+                <b className={max===50?'text-amber-800':'text-pink-800'}>{name}確定まで</b>
+                <p className="my-1">最大 <strong className="text-lg tabular-nums">{max-n}</strong> 回</p>
+                <div className="h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                  <div className={max===50?'h-full bg-amber-500':'h-full bg-pink-500'} style={{width:100*n/max+'%'}}/>
+                </div>
+              </div>)}
+          </div>
+    <details className="rounded-xl border border-emerald-100 p-3 space-y-3 text-xs">
+      <summary className="font-bold cursor-pointer">未所持確定券　{game.vouchers?.reduce((a,b)=>a+b,0)}枚</summary>
+      <p>累計入室25・75日でSR以上、50日でSSR以上、100日でUR。100日ごとに繰り返します。対象のうち低いレアリティから未所持の相棒を抽選します。</p>
+      {game.vouchers?.map((n,i)=><button key={i} className={button+' w-full'} disabled={busy||!n} onClick={()=>submit('voucher',i+1)}>{['SR以上','SSR以上','UR'][i]} 未所持確定券を使う（{n}枚）</button>)}
+    </details>
+        </div>}
+      </> : tab==='交換所' ? <Exchange game={game} busy={busy} submit={submit}/> : tab==='図鑑' ? <>
         <Collection owned={game.owned} busy={busy} avatar={avatar} select={setAvatar}/>
       </> : <>
         <p className="font-bold">獲得称号 {collected.length}種類</p>
@@ -289,6 +272,17 @@ export default function GamePanel({ player,client,onUpdate,operationAwards=[] }:
         </div></> : <button className={button+' w-full'} disabled={busy||(legacy&&pin.length!==4)} onClick={()=>submit('equip')}>プロフィールに保存</button>}
       </>}
       <p hidden={!!show} role="status" className="text-emerald-800">{busy?'処理中…':message}</p>
+      {!show&&tab==='ガチャ'&&<>
+        <RewardSummary milestones={game.milestones} rewards={game.rewards} tickets={game.tickets}/>
+        <p>在室30分で研究石1個。退室後に反映します。</p>
+        <p className="text-xs">次の1個まであと{30-game.minutes}分 ・ 累計{game.count-(game.swaps??0)}回</p>
+        {game.balance<0 && <p>打刻修正で使用済みの石が獲得数を超えています。次回獲得分から精算します。</p>}
+        <details className="text-xs leading-relaxed">
+          <summary className="cursor-pointer py-3 font-bold text-emerald-800">排出確率と確定ルール</summary>
+          <DropRates/>
+        <p className="text-xs">{game.rp!==undefined?'10連の最後はSR 96%・SSR 3%・UR 1%。研究石での抽選は50回以内にSSR以上、150回以内にURが確定。各対象を引くとカウントがリセットされます。券・交換は対象外。':'10連も同じ確率で抽選。'}重複は図鑑に加算されます。</p>
+        </details>
+      </>}
     </div>}
   </section>;
 }

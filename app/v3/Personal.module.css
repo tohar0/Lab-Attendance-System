@@ -1,4 +1,4 @@
-.personal,.compare {background:color-mix(in srgb,var(--accent) 7%,transparent);padding:16px;border-radius:15px;margin-bottom:20px}
+.personal,.compare {background:color-mix(in srgb,var(--accent) 7%,transparent);padding:16px;border:1px solid var(--rule);border-radius:16px;margin-bottom:20px}
 .personal form,.row,.compare label,.tabs {display:flex;align-items:center;justify-content:space-between;gap:8px}
 .personal form {align-items:end}
 .personal form label {flex:1;min-width:0}
@@ -11,7 +11,7 @@
 .check {display:flex;align-items:center;min-height:40px;gap:10px}
 .check input {width:18px;height:18px;accent-color:var(--accent)}
 .tabs,.year {margin:0 5% 16px;font-size:14px}
-.tabs {padding:4px;border-radius:13px;background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.tabs {padding:4px;border-radius:14px;gap:4px;background:var(--wash)}
 .tabs button {flex:1;min-height:42px;border-radius:10px;font-weight:bold}
 .row h2 {font-size:17px;font-weight:750}
 .row button {font-size:24px;width:44px;height:44px}

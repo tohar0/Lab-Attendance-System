@@ -5,6 +5,7 @@ import {Directory,Inbox} from './Community';
 import {version} from './version';
 import useHome,{type Theme} from './useHome';
 import Guide from './Guide';
+import Missions from './Missions';
 import Ranking from './Ranking';
 import {Personal,LoginBonus} from './Personal';
 import YearReport from './YearReport';
@@ -26,7 +27,7 @@ import css from './Home.module.css';
 const themes = {A:'Pixel Lab', B:'Daylight', C:'Evergreen'};
 const clock=new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 const date=new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric',weekday:'short'});
-const tabs=['ホーム','メンバー','記録','ガチャ','設定'];
+const tabs=['ホーム','メンバー','記録','ラボ','設定'];
 const paths=[
   'M3 11L12 3L21 11V21H15V14H9V21H3Z',
   'M2 21V18Q2 14 8 14T14 18V21M8 4a4 4 0 1 0 .01 0M16 5a3 3 0 0 1 0 6M17 14Q22 14 22 19V21',
@@ -119,6 +120,7 @@ export default function Home({rename,admin,userId,client,nickname,children}:{ren
         </div>}
         <div className={css.side}>
         {tab===0&&<Inbox client={client} refresh={()=>void query()}/>}
+        {!admin&&game&&!!game.missions?.length&&<Missions game={game} team={tab===1} client={client} update={updateGame} switchPage={()=>setTab(tab===0?1:0)}/>}
         <section className={css.section}>
           <h2>在室メンバー <span className={css.count}>{snapshot?members.length+'人':'—'}</span></h2>
           {snapshot&&!members.length && <p>現在、在室中のメンバーはいません。</p>}
